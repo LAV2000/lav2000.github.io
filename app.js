@@ -6,6 +6,7 @@ const STORAGE_KEY = "lav2000_embedded_hub_v1";
 const ALL_TOPICS = [
   ...(window.TOPICS_CPP || []),
   ...(window.TOPICS_LINUX || []),
+  ...(window.TOPICS_QNX || []),
   ...(window.TOPICS_AUTOMOTIVE || []),
   ...(window.TOPICS_SYSTEMS || [])
 ];
@@ -28,6 +29,13 @@ const PILLARS_META = [
     desc: "Boot Sequence (<2s), Virtual Memory/DMA, PREEMPT_RT Scheduler, Yocto/BitBake & Device Tree Drivers",
     badgeClass: "bg-emerald-600 text-white",
     barColor: "bg-emerald-500"
+  },
+  {
+    id: "qnx",
+    name: "QNX RTOS & Hypervisor",
+    desc: "Microkernel (procnto), Thread Scheduling (0–255), Resource Manager, Pulse Multiplexing, qvm, VirtIO & vdev-shmem",
+    badgeClass: "bg-violet-600 text-white",
+    barColor: "bg-violet-500"
   },
   {
     id: "automotive",
@@ -288,12 +296,14 @@ function updateGlobalMetrics() {
   // Concentric SVG Rings
   const sCpp = computeDomainStats("cpp");
   const sLin = computeDomainStats("linux");
+  const sQnx = computeDomainStats("qnx");
   const sAut = computeDomainStats("automotive");
   const sSys = computeDomainStats("systems");
 
   setTxt("hero-ring-pct", `${overallPct}%`);
   setTxt("stat-ring-cpp", `${sCpp.pct}%`);
   setTxt("stat-ring-linux", `${sLin.pct}%`);
+  setTxt("stat-ring-qnx", `${sQnx.pct}%`);
   setTxt("stat-ring-auto", `${sAut.pct}%`);
   setTxt("stat-ring-sys", `${sSys.pct}%`);
 

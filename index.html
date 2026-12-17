@@ -180,7 +180,7 @@
         <!-- Desktop Global Search Bar -->
         <div class="hidden lg:flex items-center flex-1 max-w-md bg-zinc-100/90 border border-zinc-200/70 rounded-full px-3.5 py-1.5 gap-2 focus-within:bg-white focus-within:ring-2 focus-within:ring-zinc-900/10 transition-all">
           <svg class="w-4 h-4 text-zinc-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-          <input id="global-search-input" type="text" oninput="onGlobalSearch(this.value)" placeholder="Tìm nhanh: vtable, PREEMPT_RT, CAN-FD, SOME/IP, UDS, epoll..." class="w-full bg-transparent text-xs font-medium text-zinc-800 outline-none placeholder-zinc-400" />
+          <input id="global-search-input" type="text" oninput="onGlobalSearch(this.value)" placeholder="Tìm nhanh: vtable, PREEMPT_RT, QNX procnto, VirtIO, CAN-FD, SOME/IP, UDS..." class="w-full bg-transparent text-xs font-medium text-zinc-800 outline-none placeholder-zinc-400" />
           <button id="clear-search-btn" onclick="clearGlobalSearch()" class="hidden text-zinc-400 hover:text-zinc-900 text-xs font-bold">✕</button>
         </div>
 
@@ -228,7 +228,7 @@
                 Hệ thống tri thức C++ Embedded Linux &amp; Automotive
               </h2>
               <p class="text-xs lg:text-sm text-zinc-400 leading-relaxed">
-                Tổng hợp sơ đồ kiến trúc trực quan, bẫy phỏng vấn thực chiến (Modern C++, Kernel/PREEMPT_RT, Yocto, CAN-FD, AUTOSAR, SOME/IP, UDS, ISO 26262) giúp bạn ôn tập và làm chủ kiến thức trong tích tắc.
+                Tổng hợp sơ đồ kiến trúc trực quan, bẫy phỏng vấn thực chiến (Modern C++, Embedded Linux/PREEMPT_RT, QNX RTOS &amp; Hypervisor, CAN-FD, AUTOSAR, SOME/IP, UDS, ISO 26262) giúp bạn ôn tập và làm chủ kiến thức trong tích tắc.
               </p>
               <div class="flex items-center gap-2.5 pt-2 flex-wrap">
                 <button onclick="switchTab('knowledge')" class="px-4 py-2 rounded-full bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-bold transition-all">
@@ -268,6 +268,11 @@
                   <span class="w-2.5 h-2.5 rounded-full bg-blue-400 shrink-0"></span>
                   <span class="text-zinc-300">Automotive</span>
                   <span id="stat-ring-auto" class="ml-auto font-bold text-white">0%</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-violet-400 shrink-0"></span>
+                  <span class="text-zinc-300">QNX &amp; HV</span>
+                  <span id="stat-ring-qnx" class="ml-auto font-bold text-white">0%</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
@@ -319,7 +324,7 @@
           <!-- 4 Domain Pillars Roadmap -->
           <div>
             <div class="flex items-center justify-between mb-3 px-1">
-              <h3 class="text-base font-extrabold text-zinc-900 tracking-tight">4 Trụ cột chuyên gia (Mastery Pillars)</h3>
+              <h3 class="text-base font-extrabold text-zinc-900 tracking-tight">5 Trụ cột chuyên gia (Mastery Pillars)</h3>
               <span class="text-[11px] font-semibold text-zinc-400">Bấm để học ngay</span>
             </div>
             <div id="overview-pillars-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
@@ -354,6 +359,7 @@
               <button onclick="setTopicDomain('all')" data-domain="all" class="topic-domain-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-zinc-950 text-white shadow-sm shrink-0 transition-all">Tất cả</button>
               <button onclick="setTopicDomain('cpp')" data-domain="cpp" class="topic-domain-pill px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:text-black shrink-0 transition-all">Modern C++</button>
               <button onclick="setTopicDomain('linux')" data-domain="linux" class="topic-domain-pill px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:text-black shrink-0 transition-all">Embedded Linux</button>
+              <button onclick="setTopicDomain('qnx')" data-domain="qnx" class="topic-domain-pill px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:text-black shrink-0 transition-all">QNX &amp; Hypervisor</button>
               <button onclick="setTopicDomain('automotive')" data-domain="automotive" class="topic-domain-pill px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:text-black shrink-0 transition-all">Automotive</button>
               <button onclick="setTopicDomain('systems')" data-domain="systems" class="topic-domain-pill px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:text-black shrink-0 transition-all">System &amp; Debug</button>
             </div>
@@ -385,6 +391,7 @@
             <button onclick="setQaDomain('all')" data-qa-domain="all" class="qa-domain-chip px-3.5 py-1.5 rounded-2xl text-xs font-bold bg-zinc-900 text-white shrink-0">Tất cả lĩnh vực</button>
             <button onclick="setQaDomain('cpp')" data-qa-domain="cpp" class="qa-domain-chip px-3.5 py-1.5 rounded-2xl text-xs font-bold bg-zinc-100 text-zinc-600 hover:bg-zinc-200 shrink-0">Modern C++</button>
             <button onclick="setQaDomain('linux')" data-qa-domain="linux" class="qa-domain-chip px-3.5 py-1.5 rounded-2xl text-xs font-bold bg-zinc-100 text-zinc-600 hover:bg-zinc-200 shrink-0">Embedded Linux</button>
+            <button onclick="setQaDomain('qnx')" data-qa-domain="qnx" class="qa-domain-chip px-3.5 py-1.5 rounded-2xl text-xs font-bold bg-zinc-100 text-zinc-600 hover:bg-zinc-200 shrink-0">QNX &amp; Hypervisor</button>
             <button onclick="setQaDomain('automotive')" data-qa-domain="automotive" class="qa-domain-chip px-3.5 py-1.5 rounded-2xl text-xs font-bold bg-zinc-100 text-zinc-600 hover:bg-zinc-200 shrink-0">Automotive</button>
             <button onclick="setQaDomain('systems')" data-qa-domain="systems" class="qa-domain-chip px-3.5 py-1.5 rounded-2xl text-xs font-bold bg-zinc-100 text-zinc-600 hover:bg-zinc-200 shrink-0">System &amp; Debug</button>
           </div>
@@ -412,6 +419,7 @@
                   <option value="all">Tất cả lĩnh vực</option>
                   <option value="cpp">Modern C++</option>
                   <option value="linux">Embedded Linux</option>
+                  <option value="qnx">QNX &amp; Hypervisor</option>
                   <option value="automotive">Automotive</option>
                   <option value="systems">System &amp; Debug</option>
                   <option value="unmastered">Chỉ câu chưa thuộc</option>
@@ -602,6 +610,7 @@
   <!-- MODULAR DATA & APPLICATION LOGIC -->
   <script src="./data/topics_cpp.js"></script>
   <script src="./data/topics_linux.js"></script>
+  <script src="./data/topics_qnx.js"></script>
   <script src="./data/topics_automotive.js"></script>
   <script src="./data/topics_systems.js"></script>
   <script src="./data/interview_qa.js"></script>

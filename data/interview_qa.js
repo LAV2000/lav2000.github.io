@@ -368,6 +368,120 @@ window.INTERVIEW_QA = [
     ],
     keywords: ["top -H", "perf record -g", "thread apply all bt", "futex", "strace -f -T"],
     followup: "Sự khác biệt cơ bản giữa `strace` và `perf` về mặt ảnh hưởng hiệu năng? (`strace` dùng `ptrace` chặn mọi syscall nên làm chậm app 10–50x, chỉ dùng ngắn hạn; `perf` dùng hardware PMU sampling nên overhead rất thấp < 1–3%)."
+  },
+
+  // ==================== QNX RTOS & QNX HYPERVISOR ====================
+  {
+    id: "qa-qnx-1",
+    domain: "qnx",
+    domainLabel: "QNX & Hypervisor",
+    level: "Senior",
+    question: "Điểm khác biệt kiến trúc cốt lõi giữa QNX Microkernel (`procnto`) và Linux Monolithic Kernel là gì?",
+    answer: [
+      "Trong **Linux (Monolithic)**, toàn bộ Driver, FileSystem, Network Stack chạy chung ở Kernel Space (Ring 0) — một bug null-pointer trong driver gây **Kernel Panic** sập toàn hệ thống.",
+      "Trong **QNX (Microkernel)**, chỉ có Microkernel (`nto`: IPC, Thread Scheduler, HW Interrupt Dispatch) chạy ở Ring 0 và gắn chung với Process Manager (`proc`) tạo thành `procnto` (PID 1).",
+      "Mọi Driver (Resource Manager), FileSystem (`devb-*`), Network (`io-sock`), Pipe, MQueue đều chạy ở **User Space** trong vùng nhớ MMU tách biệt — driver crash chỉ cần restart đúng tiến trình đó (`slay` + chạy lại) mà không ảnh hưởng toàn xe."
+    ],
+    keywords: ["procnto (PID 1)", "User-Space Drivers", "Fault Isolation", "Fully Preemptible Microkernel"],
+    followup: "Khi thread gọi Kernel Call (vd: `MsgSend`), nó có bị mất priority hay không thể bị preempt không? (KHÔNG! Thread đổi sang kernel stack nhưng giữ nguyên Priority P và hoàn toàn có thể bị preempt bởi thread ưu tiên cao hơn hoặc IRQ)."
+  },
+  {
+    id: "qa-qnx-2",
+    domain: "qnx",
+    domainLabel: "QNX & Hypervisor",
+    level: "Senior",
+    question: "Giải thích nguyên tắc lập lịch Thread-Centric trong QNX (thang độ ưu tiên 0–255) và cách tránh Priority Inversion?",
+    answer: [
+      "**QNX chỉ lập lịch Thread, hoàn toàn KHÔNG lập lịch Process** — không chia công bằng theo process; thread có priority cao nhất đang READY luôn chiếm CPU ngay lập tức (Preemptive).",
+      "Thang ưu tiên từ **0 (Idle thread)** tới **255** (mức `10` là mặc định; trên `63` yêu cầu ability `PROCMGR_AID_PRIORITY`). Hỗ trợ `SCHED_FIFO`, `SCHED_RR`, và `SCHED_SPORADIC`.",
+      "Chống Priority Inversion: QNX tích hợp **Priority Inheritance (PI)** tự động ở cả **Mutex** lẫn **QNX Message Passing (`MsgSend`/`MsgReceive`)** — khi thread ưu tiên cao gửi message tới server ưu tiên thấp, server tự động được nâng priority bằng client trong lúc xử lý!"
+    ],
+    keywords: ["Thread-Centric", "Priority 0–255", "SCHED_FIFO / RR", "Message Passing PI"],
+    followup: "Lệnh `on -p 25 ./app` trên QNX gán priority 25 cho cả process hay cho cái gì? (Chỉ gán cho **thread đầu tiên — main thread** của process đó)."
+  },
+  {
+    id: "qa-qnx-3",
+    domain: "qnx",
+    domainLabel: "QNX & Hypervisor",
+    level: "Senior",
+    question: "Resource Manager trong QNX hoạt động ra sao? Phân tích 2 pha giao tiếp từ `open()` tới `read()`/`write()`.",
+    answer: [
+      "**Resource Manager (RM)** là tiến trình User Space đăng ký quản lý 1 đường dẫn (`/dev/ser1`, `/dev/can0`) với `procnto` và cung cấp giao diện POSIX chuẩn (`open`, `read`, `write`, `devctl`).",
+      "**Pha 1 — `open()` (2 chặng)**: Client gửi message hỏi `procnto` phân giải đường dẫn → nhận `{PID, chid}` của RM → gọi `ConnectAttach()` tạo `fd` → gửi `_IO_CONNECT` tới RM để kiểm tra quyền và cấp phát OCB (Open Control Block).",
+      "**Pha 2 — `read()`/`write()` (Trực tiếp, Zero-Intermediary)**: Client gọi `MsgSend()` thẳng tới RM thông qua `fd` mà **không cần đi qua `procnto`** nữa → hiệu năng rất cao."
+    ],
+    keywords: ["Pathname Space", "ConnectAttach", "OCB", "Zero-Intermediary MsgSend", "iofunc_*"],
+    followup: "Làm sao phân rã quyền Root cho một Hardware Resource Manager trên QNX để tăng bảo mật? (Dùng `procmgr_ability()` cấp đúng `PROCMGR_AID_INTERRUPT` và `PROCMGR_AID_MEM_PHYS`, sau đó drop xuống non-root UID + áp dụng `secpol`)."
+  },
+  {
+    id: "qa-qnx-4",
+    domain: "qnx",
+    domainLabel: "QNX & Hypervisor",
+    level: "Expert",
+    question: "Bài toán đa hợp đầu nhận (Multiplexing): Làm sao 1 thread QNX vừa nhận `MsgSend`, vừa nhận POSIX `mqueue`, Socket và Timer cùng lúc?",
+    answer: [
+      "Một thread không thể block đồng thời trên `mq_receive()`, `poll()`, và `MsgReceive()`.",
+      "Giải pháp chuẩn QNX (Single-Threaded Multiplexing): Biến mọi nguồn sự kiện POSIX thành **QNX Pulse (`SIGEV_PULSE`)** (non-blocking, payload 8-bit code + 64-bit value) đẩy về **cùng 1 Channel (`chid`)** và chỉ block tại **1 điểm duy nhất là `MsgReceive()`**.",
+      "Cụ thể: dùng `mq_notify(mqd, &sev)` cho POSIX MQ, `ionotify(fd, _NOTIFY_ACTION_POLLARM, ...)` cho Socket/Pipe/Serial, và `timer_create(..., &sev)` cho Timer. Khi `MsgReceive()` trả về `rcvid == 0` thì đó là Pulse; `rcvid > 0` là Sync Message cần `MsgReply()`."
+    ],
+    keywords: ["QNX Pulse", "SIGEV_PULSE", "mq_notify (one-shot)", "ionotify", "Single MsgReceive Loop"],
+    followup: "Lỗi kinh điển nhất khi dùng `mq_notify()` với Pulse là gì? (`mq_notify()` là **one-shot**, phải đăng ký lại `mq_notify()` và đọc cạn queue ở chế độ `O_NONBLOCK` tới `EAGAIN`, nếu không sẽ mất mọi thông báo sau đó!)."
+  },
+  {
+    id: "qa-qnx-5",
+    domain: "qnx",
+    domainLabel: "QNX & Hypervisor",
+    level: "Senior",
+    question: "Cách xử lý POSIX Signal an toàn trong ứng dụng QNX Multi-Threaded là gì?",
+    answer: [
+      "Tránh dùng async signal handler (`sigaction`) vì signal có thể ngắt bất kỳ thread nào đang giữ mutex/malloc (dễ deadlock vì chỉ hàm async-signal-safe mới được gọi trong handler).",
+      "Chuẩn QNX: Ngay ở `main()` (trước khi tạo các worker thread), dùng `pthread_sigmask(SIG_BLOCK, &set, NULL)` để **che (mask)** các signal đó trên toàn bộ các thread con (kế thừa signal mask).",
+      "Tạo **1 thread chuyên biệt** gọi hàm đồng bộ `sigwaitinfo(&set, &info)` để chờ và xử lý signal an toàn như code C++ bình thường (được dùng mutex, logging, MsgSend thoải mái)."
+    ],
+    keywords: ["pthread_sigmask", "sigwaitinfo()", "Async-Signal-Safe", "Dedicated Signal Thread"],
+    followup: "Tại sao `pthread_sigmask()` phải gọi trước `pthread_create()`? (Vì thread mới tạo sẽ tự động kế thừa signal mask của thread cha; nếu tạo sau thì signal vẫn có thể lọt vào worker thread)."
+  },
+  {
+    id: "qa-qnx-6",
+    domain: "qnx",
+    domainLabel: "QNX & Hypervisor",
+    level: "Expert",
+    question: "Kiến trúc QNX Hypervisor hoạt động như thế nào? Phân biệt với Machine Emulator (QEMU) và giải thích vai trò tiến trình `qvm`.",
+    answer: [
+      "Khác với Machine Emulator (dịch phần mềm từng lệnh CPU rất chậm), **QNX Hypervisor** là **Type-1 Microkernel-based Hypervisor**: 99%+ lệnh của Guest OS (Linux/Android/QNX) chạy **trực tiếp trên bare-metal CPU** nhờ phần cứng ảo hóa (ARM EL2 / Stage-2 Page Tables hoặc Intel VT-x/EPT).",
+      "Mỗi máy ảo Guest được quản lý bởi 1 tiến trình **`qvm`** độc lập chạy ở User Space trên QNX Host; mỗi **vCPU** của Guest thực chất là 1 **QNX Thread** được lập lịch bởi Microkernel.",
+      "Chỉ khi Guest chạm vào lệnh đặc quyền, thanh ghi ảo hoặc MMIO ảo mới xảy ra **Trap (Guest Exit)** chuyển điều khiển lên EL2/`qvm` để xử lý rồi VM-Entry quay lại Guest."
+    ],
+    keywords: ["Type-1 Microkernel Hypervisor", "qvm Process", "vCPU = QNX Thread", "ARM EL2 / Stage-2", "Trap / Guest Exit"],
+    followup: "Hiện tượng **Spinlock Holder Preemption** trong Hypervisor là gì và cách giảm thiểu? (vCPU giữ spinlock bị Host preempt khiến vCPU khác quay vòng đốt CPU → khắc phục bằng **CPU Core Pinning / Clustering** và **Compressed Priorities**)."
+  },
+  {
+    id: "qa-qnx-7",
+    domain: "qnx",
+    domainLabel: "QNX & Hypervisor",
+    level: "Expert",
+    question: "So sánh 3 cơ chế ảo hóa thiết bị trong QNX Hypervisor: Emulated (`vdev`), Para-virtualized (`VirtIO`), và Pass-through.",
+    answer: [
+      "**Emulated (`vdev-*`)**: Giả lập hoàn toàn thanh ghi phần cứng thật bằng phần mềm; Guest dùng driver gốc không cần sửa, nhưng mỗi lần đọc/ghi thanh ghi đều gây **Trap-and-Emulate** → độ trễ cao, chỉ dùng cho thiết bị chậm (UART/Timer).",
+      "**Para-virtualized (`VirtIO` / `vdev-virtio-*`)**: Guest biết mình đang chạy ảo hóa và dùng driver VirtIO giao tiếp qua **Virtqueue (Ring Buffer)** → gom nhiều yêu cầu, giảm mạnh số lần Trap, chia sẻ tốt 1 thiết bị vật lý (NIC, Block, GPU, Audio) cho nhiều VM.",
+      "**Pass-through**: Gán thẳng thiết bị vật lý (địa chỉ MMIO HPA→GPA + IRQ) cho 1 Guest duy nhất → hiệu năng gần **100% bare-metal**, nhưng không chia sẻ được và **bắt buộc dùng IOMMU/SMMU** để cô lập DMA bảo vệ RAM của Host."
+    ],
+    keywords: ["Trap-and-Emulate", "VirtIO / Virtqueue", "Pass-through", "IOMMU / SMMU DMA Isolation"],
+    followup: "Giữa 2 VM (ví dụ: Linux IVI và QNX ADAS) cần truyền luồng Video Camera 4K tốc độ cao thì dùng cơ chế nào của QNX Hypervisor? (Dùng **`vdev-shmem`** — Zero-Copy Shared Memory cho Data Plane kết hợp **Virtual Interrupt Notifications** hoặc **VirtIO-Net** cho Control Plane!)."
+  },
+  {
+    id: "qa-qnx-8",
+    domain: "qnx",
+    domainLabel: "QNX & Hypervisor",
+    level: "Senior",
+    question: "Trình bày 4 giai đoạn Boot của QNX và vai trò sống còn của `syspage` (System Page).",
+    answer: [
+      "4 giai đoạn: **1) ROM / Bootloader** (U-Boot/UEFI) → **2) IPL** (Initial Program Loader — nạp IFS image vào RAM) → **3) Startup** (khởi tạo phần cứng SoC tối thiểu và xây dựng `syspage`) → **4) `procnto` + Boot Script** (khởi chạy Drivers `devc-*`, `io-sock`, và các ứng dụng RT).",
+      "**`syspage` (System Page)** là cấu trúc dữ liệu chỉ đọc mô tả toàn bộ tài nguyên phần cứng (số core CPU, bản đồ RAM, interrupt controller, clocks, cache) do Startup tạo ra rồi chuyển cho `procnto`.",
+      "Nhờ `syspage`, bản thân `procnto` hoàn toàn độc lập với bo mạch cụ thể (tương đương vai trò của Device Tree `.dtb` trên Embedded Linux)."
+    ],
+    keywords: ["IPL", "IFS Image", "Startup", "syspage", "Boot Script"],
+    followup: "Khi cần chạy dịch vụ `pipe` hay `dumper` trên QNX, chúng có sẵn trong kernel không? (KHÔNG! QNX theo triết lý **Pay-As-You-Go** — chúng là các tiến trình dịch vụ User Space độc lập chỉ khởi chạy trong Boot Script khi hệ thống thực sự cần)."
   }
 ];
 
@@ -504,6 +618,58 @@ window.QUIZ_QUESTIONS = [
     ],
     correct: 1,
     explanation: "CRC phần cứng của CAN chỉ bảo vệ trên dây dẫn, không phát hiện được lỗi phần mềm/treo ECU/lặp gói hay nhầm ID. E2E Protection bổ sung CRC (với DataID) + Alive Counter + Timeout check."
+  },
+  {
+    id: "qz-11",
+    domain: "qnx",
+    question: "Trong QNX Neutrino, khi một Client thread gọi `read()` trên file descriptor đã `open()` tới một Resource Manager (`/dev/can0`), dữ liệu đi qua đâu?",
+    options: [
+      "Đi qua Process Manager (`procnto`) để phân giải lại đường dẫn mỗi lần đọc",
+      "Gửi trực tiếp `MsgSend()` tới Resource Manager không qua trung gian (Zero-Intermediary)",
+      "Copy qua một daemon trung gian giống D-Bus",
+      "Chạy trực tiếp trong Kernel Space của driver"
+    ],
+    correct: 1,
+    explanation: "Chỉ pha `open()` mới cần hỏi `procnto` phân giải đường dẫn lấy `{PID, chid}`. Sau khi đã có `fd`, mọi `read()`/`write()`/`devctl()` gửi thẳng `MsgSend()` tới Resource Manager."
+  },
+  {
+    id: "qz-12",
+    domain: "qnx",
+    question: "Để 1 thread duy nhất trên QNX lắng nghe đồng thời cả `MsgSend()` nội bộ lẫn POSIX Message Queue (`mqueue`), kiến trúc chuẩn là gì?",
+    options: [
+      "Gọi luân phiên `mq_receive()` và `MsgReceive()` trong cùng 1 vòng lặp blocking",
+      "Đăng ký `mq_notify()` với `SIGEV_PULSE` để biến sự kiện MQ thành QNX Pulse đưa về cùng 1 vòng lặp `MsgReceive()`",
+      "Dùng `fork()` để tách thành 2 process",
+      "Chuyển toàn bộ sang polling `usleep(1000)`"
+    ],
+    correct: 1,
+    explanation: "QNX Pulse (`SIGEV_PULSE`) là cơ chế chuẩn để đa hợp (multiplex) POSIX MQ, Socket/Pipe (`ionotify`), và Timer về 1 điểm chờ `MsgReceive()` duy nhất (`rcvid == 0` là Pulse)."
+  },
+  {
+    id: "qz-13",
+    domain: "qnx",
+    question: "Trong QNX Hypervisor, tại sao thiết bị **Pass-through** bắt buộc phải có phần cứng **IOMMU / SMMU**?",
+    options: [
+      "Để tăng tốc độ dịch lệnh CPU cho Guest",
+      "Để ngăn Guest OS thực hiện DMA trái phép ghi đè vào bộ nhớ RAM của QNX Host hoặc các VM an toàn (ASIL) khác",
+      "Để chạy được giao thức VirtIO",
+      "Vì QNX Hypervisor không hỗ trợ địa chỉ ảo"
+    ],
+    correct: 1,
+    explanation: "Thiết bị Pass-through có khả năng thực hiện DMA trực tiếp lên RAM vật lý. IOMMU/SMMU ánh xạ và giới hạn vùng DMA của thiết bị đó chỉ trong phạm vi RAM được cấp cho đúng Guest VM đó (đảm bảo FFI)."
+  },
+  {
+    id: "qz-14",
+    domain: "qnx",
+    question: "Trong QNX Hypervisor, khi cần chia sẻ dữ liệu Video/Sensor tốc độ cao (Zero-Copy) giữa Linux Guest và QNX Host/Guest, cơ chế nào là tối ưu nhất?",
+    options: [
+      "Emulated UART (`vdev-pl011`)",
+      "Shared Memory (`vdev-shmem`) kết hợp Virtual Interrupt Notifications",
+      "Ghi ra file trên thẻ nhớ SD chung",
+      "Trap-and-Emulate từng byte qua thanh ghi ảo"
+    ],
+    correct: 1,
+    explanation: "`vdev-shmem` ánh xạ cùng một vùng RAM vật lý cho cả 2 VM (Zero-Copy Data Plane) và hỗ trợ Virtual Interrupt để đánh thức bên nhận tức thì khi có dữ liệu mới."
   }
 ];
 
@@ -562,6 +728,32 @@ window.CHEAT_SHEETS = [
       ["Memory / FD Leak", "pmap -x PID / ls /proc/PID/fd / heaptrack", "Phân biệt leak Heap, Mmap hay quên close() FD"],
       ["Boot Time Chậm", "systemd-analyze blame & initcall_debug", "Cô lập driver probe lâu hoặc service block boot"],
       ["RT Jitter / Latency", "cyclictest -Sp99 -m & trace-cmd / ftrace", "Đo worst-case wakeup latency (µs) khi chịu tải"]
+    ]
+  },
+  {
+    id: "cs-qnx-hv",
+    title: "QNX Hypervisor: So sánh 3 Loại Thiết bị & Inter-VM IPC",
+    badge: "QNX & Hypervisor",
+    headers: ["Cơ chế", "Driver phía Guest", "Cơ chế I/O", "Hiệu năng & Lưu ý Safety"],
+    rows: [
+      ["Emulated (`vdev-*`)", "Driver gốc (Unmodified)", "Trap-and-Emulate từng thanh ghi", "Chậm nhất (nhiều Guest Exit); chỉ dùng cho UART/RTC"],
+      ["Para-virtualized (`VirtIO`)", "VirtIO Driver (Aware)", "Virtqueue Ring Buffer giảm Trap", "Rất tốt; chia sẻ 1 NIC/Storage/Audio cho nhiều VM"],
+      ["Pass-through (`pass`)", "Driver phần cứng gốc", "Truy cập trực tiếp HPA→GPA", "Nhanh nhất (~bare-metal); độc quyền 1 VM, BẮT BUỘC có SMMU"],
+      ["`vdev-shmem` + Virq", "UIO / IVSHMEM / mmap", "Zero-Copy Shared RAM + Virtual IRQ", "Tối ưu cho Data Plane (Camera/Lidar/ADAS) giữa Guest↔Host"],
+      ["`VirtIO-Net` (`io-sock`)", "Standard TCP/IP Socket", "Ethernet ảo qua Host Network Stack", "Tối ưu cho Control Plane, SOME/IP, DoIP & truy cập mạng ngoài"]
+    ]
+  },
+  {
+    id: "cs-qnx-linux-map",
+    title: "Ánh xạ nhanh: Embedded Linux ↔ QNX Neutrino RTOS",
+    badge: "QNX & Hypervisor",
+    headers: ["Khái niệm", "Embedded Linux", "QNX Neutrino RTOS"],
+    rows: [
+      ["Kiến trúc Kernel", "Monolithic Kernel (Drivers ở Ring 0)", "Microkernel `procnto` (Drivers là User-Space Resource Manager)"],
+      ["Mô tả phần cứng lúc Boot", "Device Tree (`.dts` → `.dtb`)", "Startup tạo `syspage` (System Page) bàn giao cho `procnto`"],
+      ["Đa hợp sự kiện (Multiplex)", "`epoll` + `timerfd`/`signalfd`/`eventfd`", "`MsgReceive()` duy nhất + **QNX Pulse (`SIGEV_PULSE`)**"],
+      ["Phân quyền chi tiết", "Linux Capabilities (`CAP_SYS_NICE`...) + SELinux", "`procmgr_ability()` (`PROCMGR_AID_*`) + `secpol`"],
+      ["Xem tiến trình / Thread", "`ps -eLf`, `top -H`, `dmesg`", "`pidin`, `pidin threads`, `slog2info`, `slay <proc>`"]
     ]
   }
 ];
