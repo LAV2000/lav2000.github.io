@@ -542,10 +542,16 @@
           <div id="modal-topic-diagram" class="w-full overflow-x-auto rounded-2xl border border-zinc-200/70 bg-white p-1"></div>
         </div>
 
+        <!-- Detailed Concept-by-Concept Lesson Sections -->
+        <div id="modal-topic-sections-wrap" class="space-y-3 hidden">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">2. GIẢI THÍCH CHI TIẾT TỪNG KHÁI NIỆM &amp; CƠ CHẾ</span>
+          <div id="modal-topic-sections" class="space-y-3"></div>
+        </div>
+
         <!-- Real-world Code / Command Snippet -->
         <div>
           <div class="flex items-center justify-between mb-2">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">2. CODE &amp; LỆNH THỰC CHIẾN</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">3. CODE &amp; LỆNH THỰC CHIẾN</span>
             <button onclick="copyModalCode()" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-700 transition-all">📋 Copy</button>
           </div>
           <pre class="bg-zinc-950 text-zinc-100 rounded-2xl p-4 overflow-x-auto text-[11.5px] lg:text-xs font-mono leading-relaxed"><code id="modal-topic-code"></code></pre>
@@ -553,13 +559,13 @@
 
         <!-- Senior Pitfalls & Trade-offs -->
         <div class="bg-amber-50/70 border border-amber-200/70 rounded-2xl p-4">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800 block mb-2">3. BẪY PHỎNG VẤN &amp; KINH NGHIỆM SENIOR (PITFALLS)</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800 block mb-2">4. BẪY PHỎNG VẤN &amp; KINH NGHIỆM SENIOR (PITFALLS)</span>
           <ul id="modal-topic-pitfalls" class="rich-text text-xs lg:text-[13px] text-amber-950 space-y-2 pl-4 list-disc leading-relaxed"></ul>
         </div>
 
         <!-- Personal Quick Notes -->
         <div class="bg-zinc-50 border border-zinc-200/70 rounded-2xl p-4">
-          <label for="modal-topic-note" class="text-[10px] font-bold uppercase tracking-wider text-zinc-500 block mb-1.5">4. GHI CHÚ CÁ NHÂN CỦA BẠN (TỰ ĐỘNG LƯU)</label>
+          <label for="modal-topic-note" class="text-[10px] font-bold uppercase tracking-wider text-zinc-500 block mb-1.5">5. GHI CHÚ CÁ NHÂN CỦA BẠN (TỰ ĐỘNG LƯU)</label>
           <textarea id="modal-topic-note" rows="2" oninput="saveTopicNote(this.value)" placeholder="Ghi lại ví dụ từ dự án thực tế của bạn để trả lời phỏng vấn tự nhiên hơn..." class="w-full bg-white border border-zinc-200 rounded-xl p-2.5 text-xs text-zinc-800 outline-none focus:border-zinc-400"></textarea>
         </div>
       </div>

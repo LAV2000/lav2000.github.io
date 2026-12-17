@@ -390,7 +390,8 @@ function renderTopics() {
   const filtered = ALL_TOPICS.filter((t) => {
     if (topicDomainFilter !== "all" && t.domain !== topicDomainFilter) return false;
     if (globalSearchQuery) {
-      const hay = `${t.title} ${t.subtitle} ${t.tldr} ${t.domainLabel} ${t.code}`.toLowerCase();
+      const secText = (t.sections || []).map((s) => `${s.title} ${s.body || ""} ${(s.points || []).join(" ")}`).join(" ");
+      const hay = `${t.title} ${t.subtitle} ${t.tldr} ${t.domainLabel} ${t.code} ${secText}`.toLowerCase();
       if (!hay.includes(globalSearchQuery)) return false;
     }
     return true;
@@ -440,6 +441,51 @@ function openTopicModal(topicId) {
   document.getElementById("modal-topic-title").textContent = topic.title;
   document.getElementById("modal-topic-tldr").innerHTML = formatRichText(topic.tldr);
   document.getElementById("modal-topic-diagram").innerHTML = topic.diagram;
+
+  // Render Detailed Concept-by-Concept Lesson Sections
+  const secWrap = document.getElementById("modal-topic-sections-wrap");
+  const secEl = document.getElementById("modal-topic-sections");
+  if (secWrap && secEl) {
+    if (topic.sections && topic.sections.length > 0) {
+      secWrap.classList.remove("hidden");
+      secEl.innerHTML = topic.sections.map((sec, idx) => `
+        <div class="bg-zinc-50 border border-zinc-200/70 rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-zinc-900 text-white text-[10px] font-extrabold flex items-center justify-center shrink-0">${idx + 1}</span>
+            <h4 class="text-xs lg:text-sm font-extrabold text-zinc-950 tracking-tight">${escapeHtml(sec.title)}</h4>
+          </div>
+          ${sec.body ? `<p class="rich-text text-xs lg:text-[13px] text-zinc-700 leading-relaxed">${formatRichText(sec.body)}</p>` : ""}
+          ${sec.points && sec.points.length > 0 ? `
+            <ul class="rich-text text-xs lg:text-[13px] text-zinc-700 space-y-1.5 pl-4 list-disc leading-relaxed">
+              ${sec.points.map((pt) => `<li>${formatRichText(pt)}</li>`).join("")}
+            </ul>
+          ` : ""}
+          ${sec.table ? `
+            <div class="overflow-x-auto rounded-xl border border-zinc-200 bg-white mt-2">
+              <table class="w-full text-left border-collapse text-[11.5px] lg:text-xs">
+                <thead>
+                  <tr class="bg-zinc-100/90 border-b border-zinc-200">
+                    ${sec.table.headers.map((h) => `<th class="py-2 px-3 text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 whitespace-nowrap">${escapeHtml(h)}</th>`).join("")}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-100">
+                  ${sec.table.rows.map((r) => `
+                    <tr class="hover:bg-zinc-50/70">
+                      ${r.map((c, ci) => `<td class="py-2 px-3 ${ci === 0 ? "font-bold text-zinc-950 whitespace-nowrap" : "text-zinc-700"} rich-text">${formatRichText(c)}</td>`).join("")}
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          ` : ""}
+        </div>
+      `).join("");
+    } else {
+      secWrap.classList.add("hidden");
+      secEl.innerHTML = "";
+    }
+  }
+
   document.getElementById("modal-topic-code").textContent = topic.code;
   document.getElementById("modal-topic-pitfalls").innerHTML = topic.pitfalls
     .map((p) => `<li>${formatRichText(p)}</li>`)

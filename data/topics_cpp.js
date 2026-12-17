@@ -65,6 +65,34 @@ window.TOPICS_CPP = [
         <text x="36" y="209" font-size="9.5" font-weight="700" fill="#92400E">⚡ Embedded Tip: Luôn sắp xếp member từ lớn → nhỏ (double → int → short → char) để giảm padding &amp; tiết kiệm RAM/Cache line!</text>
       </svg>
     `,
+    sections: [
+      {
+        title: "Struct Alignment & Padding: Tại sao `sizeof(struct)` lớn hơn tổng các biến?",
+        body: "CPU hiện đại (ARM64/x86) đọc RAM theo các khối 4 hoặc 8 bytes (word-aligned). Nếu một biến `double` (8 bytes) nằm ở địa chỉ không chia hết cho 8, CPU phải đọc 2 lần rồi ghép bit (hoặc văng `SIGBUS` trên một số kiến trúc RISC/ARM cũ).",
+        points: [
+          "**Quy tắc Alignment của member**: Địa chỉ offset của mỗi biến thành viên phải chia hết cho `alignof(member)` (ví dụ: `uint16_t` ở bội 2, `uint32_t` ở bội 4, `double`/pointer ở bội 8).",
+          "**Quy tắc Tail Padding của struct**: Tổng kích thước `sizeof(Struct)` phải chia hết cho `alignof` của member lớn nhất để khi tạo mảng `Struct arr[10]`, phần tử `arr[1]` vẫn được căn lề đúng.",
+          "**Cách tối ưu**: Sắp xếp member từ lớn xuống nhỏ (`double`/`pointer` → `int32_t` → `int16_t` → `uint8_t`) giúp giảm đáng kể RAM và tăng số phần tử vừa trong 1 CPU Cache Line (64 bytes)."
+        ]
+      },
+      {
+        title: "Cơ chế Dynamic Dispatch: Vtable và Vptr hoạt động thế nào lúc Runtime?",
+        body: "Khi một class khai báo ít nhất một hàm `virtual`, compiler tự động thực hiện 2 thay đổi ngầm:",
+        points: [
+          "**Sinh bảng `vtable` (1 bảng duy nhất cho mỗi class)**: Lưu trong vùng nhớ chỉ đọc `.rodata`, chứa con trỏ tới RTTI (`type_info`) và mảng con trỏ hàm của tất cả hàm `virtual` của class đó.",
+          "**Chèn con trỏ ẩn `vptr` (+8 bytes trên 64-bit) vào mỗi object**: Nằm ở offset `+0` của object. Constructor sẽ gán `vptr` trỏ vào `vtable` của đúng kiểu đang được khởi tạo.",
+          "**Khi gọi `basePtr->process()`**: CPU thực hiện 2 bước dereference: (1) Đọc `vptr` từ `basePtr` để tìm `vtable`, (2) Tra đúng slot của `process` trong `vtable` rồi nhảy tới địa chỉ hàm."
+        ]
+      },
+      {
+        title: "Tại sao `virtual ~Base()` là bắt buộc và bẫy gọi virtual trong Constructor?",
+        body: "Hai cơ chế cực kỳ hay bị hỏi xoáy trong phỏng vấn Senior C++:",
+        points: [
+          "**Destructor ảo**: Nếu `~Base()` không phải `virtual`, lệnh `delete basePtr` sẽ dùng Static Binding gọi thẳng `~Base()` → toàn bộ member/resource của `Derived` bị rò rỉ (Undefined Behavior).",
+          "**Thứ tự khởi tạo & hủy**: Khi tạo `Derived`, `Base::Base()` chạy trước (lúc này `vptr` trỏ vào `Base::vtable`), sau đó mới tới `Derived::Derived()` (đổi `vptr` sang `Derived::vtable`). Vì vậy gọi hàm `virtual` trong Constructor hay Destructor **không bao giờ** gọi bản override của lớp con!"
+        ]
+      }
+    ],
     code: `// ❌ Bad layout: 24 bytes (nhiều padding)
 struct BadSensor {
     uint8_t  status;   // 1B + 7B pad
@@ -149,6 +177,33 @@ public:
         <text x="34" y="187" font-size="9" fill="#E4E4E7">Nếu còn weak_ptr sống sau khi strong_count == 0, Object T bị gọi destructor (~T) nhưng bộ nhớ chưa free cho đến khi weak_count == 0!</text>
       </svg>
     `,
+    sections: [
+      {
+        title: "Triết lý RAII & Tại sao `std::unique_ptr` là lựa chọn mặc định số 1",
+        body: "**RAII (Resource Acquisition Is Initialization)** gắn chặt vòng đời tài nguyên (RAM, File Descriptor, Mutex, Socket) với vòng đời của object trên Stack — khi ra khỏi scope, Destructor tự động giải phóng tài nguyên kể cả khi có return sớm hoặc exception.",
+        points: [
+          "**`std::unique_ptr<T, Deleter>`**: Biểu diễn **Exclusive Ownership** (chỉ 1 chủ sở hữu duy nhất). Không thể copy, chỉ chuyển quyền qua `std::move()`. Khi dùng default deleter, kích thước bằng đúng 1 raw pointer (8 bytes) — **0% chi phí runtime**.",
+          "**Custom Deleter không tốn RAM**: Dùng functor/struct stateless (như `FdDeleter`) thay vì function pointer giúp kích thước `unique_ptr` giữ nguyên 8 bytes nhờ Empty Base Optimization (EBO)."
+        ]
+      },
+      {
+        title: "Bên trong `std::shared_ptr`: Control Block & `make_shared` vs `new`",
+        body: "`std::shared_ptr<T>` có kích thước gấp đôi raw pointer (16 bytes trên 64-bit) vì giữ 2 con trỏ: `T* ptr` và `ControlBlock* cb`.",
+        points: [
+          "**Control Block chứa gì?**: (1) `strong_count` (atomic — số `shared_ptr` đang sở hữu), (2) `weak_count` (atomic — số `weak_ptr` đang quan sát), (3) Custom deleter & allocator.",
+          "**Khi dùng `shared_ptr<T>(new T())`**: Phải gọi `malloc`/`new` **2 lần riêng biệt** (1 cho Object `T`, 1 cho `ControlBlock`) → phân mảnh heap, tốn 2 cache miss.",
+          "**Khi dùng `std::make_shared<T>()`**: Cấp phát **1 khối bộ nhớ liên tục duy nhất** chứa cả Control Block và Object `T` → nhanh hơn, cache-friendly và an toàn exception. Tuy nhiên nếu còn `weak_ptr` sống sau khi `strong_count == 0`, destructor `~T()` đã chạy nhưng khối RAM đó chỉ được `free` khi `weak_count == 0`."
+        ]
+      },
+      {
+        title: "`std::weak_ptr` & Giải quyết bài toán Cyclic Reference",
+        body: "Nếu Object A giữ `shared_ptr<B>` và Object B lại giữ `shared_ptr<A>`, `strong_count` của cả hai không bao giờ giảm về 0 → **Memory Leak vĩnh viễn**.",
+        points: [
+          "Đổi một chiều (thường là con trỏ ngược về cha hoặc observer/cache) sang **`std::weak_ptr`** (chỉ tăng `weak_count`, không giữ sống object).",
+          "Không thể dereference trực tiếp `weak_ptr`; phải gọi **`auto sp = wp.lock()`** — thao tác này kiểm tra và tăng `strong_count` một cách nguyên tử (thread-safe), trả về `shared_ptr` rỗng nếu object đã bị hủy."
+        ]
+      }
+    ],
     code: `// Custom deleter cho Linux file descriptor / C resource với unique_ptr (Zero overhead!)
 struct FdDeleter {
     void operator()(int* fd) const {
@@ -220,6 +275,30 @@ struct Node {
         <text x="534" y="165" text-anchor="middle" font-size="8.5" fill="#71717A">42, func(), T{} (C++17 copy elision)</text>
       </svg>
     `,
+    sections: [
+      {
+        title: "Phân loại Value Categories trong C++17: lvalue, xvalue và prvalue",
+        body: "Mọi biểu thức trong C++ đều được phân loại theo 2 câu hỏi: *(1) Có định danh / địa chỉ bộ nhớ không (`glvalue`)?* và *(2) Có thể bị lấy trộm tài nguyên để move không (`rvalue`)?*",
+        points: [
+          "**lvalue**: Có tên, lấy được địa chỉ `&x`, không thể tự động move (ví dụ: biến `int a`, tham số `CanBuffer& buf`).",
+          "**prvalue (Pure rvalue)**: Giá trị tạm không có tên, sinh ra từ literal hoặc kết quả trả về của hàm (`42`, `CanBuffer{}`, `createBuffer()`). Từ C++17, prvalue áp dụng **Guaranteed Copy Elision** (khởi tạo trực tiếp tại nơi nhận, không copy cũng không move!).",
+          "**xvalue (eXpiring value)**: Vừa có định danh vừa sắp hết vòng đời nên được phép move — điển hình là kết quả của `std::move(a)` hoặc `static_cast<T&&>(a)`."
+        ]
+      },
+      {
+        title: "Bản chất `std::move`, `noexcept` và NRVO",
+        body: "Nhiều lập trình viên hiểu lầm `std::move` tự thực hiện việc di chuyển dữ liệu — thực tế không phải vậy:",
+        points: [
+          "**`std::move` chỉ là phép ép kiểu lúc compile**: `static_cast<std::remove_reference_t<T>&&>(x)`. Nó không sinh ra bất kỳ lệnh CPU nào; chính **Move Constructor** (nhận `T&&`) mới là nơi cướp con trỏ từ object cũ và gán lại `nullptr`.",
+          "**Tại sao Move Constructor PHẢI có `noexcept`?**: Khi `std::vector` đầy và phải cấp phát mảng mới, nó gọi `std::move_if_noexcept`. Nếu Move có thể ném exception giữa chừng thì mảng cũ đã bị hỏng (vi phạm Strong Exception Safety), nên `vector` buộc phải **COPY** toàn bộ nếu thiếu `noexcept`!",
+          "**Không viết `return std::move(local);`**: Trình biên dịch tự áp dụng **NRVO** (dựng biến `local` thẳng vào vùng nhớ của caller). Thêm `std::move` làm mất NRVO và ép chạy Move Constructor dư thừa."
+        ]
+      },
+      {
+        title: "Forwarding Reference (`T&&`) & Perfect Forwarding (`std::forward`)",
+        body: "Khi viết template `template<typename T> void f(T&& x)`, `T&&` KHÔNG phải rvalue reference mà là **Forwarding (Universal) Reference** — nó có thể nhận cả lvalue lẫn rvalue nhờ quy tắc **Reference Collapsing** (`T& && → T&`, `T&& && → T&&`). Dùng `std::forward<T>(x)` để bảo toàn nguyên vẹn tính chất lvalue/rvalue khi truyền tiếp xuống hàm con."
+      }
+    ],
     code: `class CanBuffer {
     uint8_t* data_{nullptr};
     size_t   size_{0};
@@ -287,6 +366,35 @@ std::unique_ptr<T> make_ecu(Args&&... args) {
         <text x="36" y="180" font-size="9.5" font-weight="700" fill="#1E40AF">💡 Cache False Sharing: 2 atomic biến của 2 thread nằm cùng 64-byte cache line → dùng alignas(64) để tách rời!</text>
       </svg>
     `,
+    sections: [
+      {
+        title: "C++ Memory Model & Tại sao ARM64 khó hơn x86?",
+        body: "Để tối ưu tốc độ, cả **Compiler** lẫn **CPU (Out-of-Order Execution, Store Buffer)** đều có quyền đảo thứ tự các lệnh đọc/ghi không phụ thuộc nhau trên cùng 1 thread.",
+        points: [
+          "**x86-64 (Strong Memory Model — TSO)**: Phần cứng ít đảo lệnh, nên code thiếu barrier đôi khi vẫn chạy 'có vẻ đúng' trên PC.",
+          "**ARM64 / RISC-V (Weak Memory Model — các SoC Automotive)**: CPU đảo lệnh Load/Store rất mạnh → code chạy đúng trên PC x86 nhưng sang board ARM64 lại gặp **Data Race** ngẫu nhiên sau vài tiếng chạy!",
+          "**`std::atomic` + Memory Ordering**: Là hợp đồng chính thức với compiler và CPU để chèn đúng lệnh barrier (`LDAR`, `STLR`, `DMB` trên ARM64) tại chỗ cần thiết."
+        ]
+      },
+      {
+        title: "Hiểu rõ 4 mức Memory Ordering thực chiến",
+        body: "Không phải lúc nào cũng cần `seq_cst` (chậm nhất), cũng không nên dùng `relaxed` bừa bãi:",
+        points: [
+          "**`memory_order_relaxed`**: Chỉ đảm bảo thao tác nguyên tử (không bị xé bit), KHÔNG đảm bảo thứ tự với biến khác. Dùng cho bộ đếm thống kê (counter) hoặc tăng `ref_count` của `shared_ptr`.",
+          "**`memory_order_release` (ghi) + `memory_order_acquire` (đọc)**: Tạo quan hệ **Synchronizes-With (Happens-Before)**. Mọi lệnh ghi dữ liệu của Producer trước `store(release)` chắc chắn được nhìn thấy bởi Consumer sau `load(acquire)`. Cực chuẩn cho **Lock-Free SPSC Ring Buffer**.",
+          "**`memory_order_seq_cst` (mặc định)**: Đảm bảo một thứ tự toàn cục duy nhất cho tất cả các thread — an toàn nhất nhưng tốn barrier mạnh nhất."
+        ]
+      },
+      {
+        title: "Mutex, Condition Variable (Spurious Wakeup) & Cache False Sharing",
+        body: "Các lỗi kinh điển khi viết đa luồng C++ trên hệ thống nhúng:",
+        points: [
+          "**Spurious Wakeup & Lost Wakeup**: `cv.wait(lock, predicate)` dùng vòng lặp kiểm tra predicate để chống tỉnh dậy giả; và Producer phải giữ mutex khi sửa điều kiện để tránh Lost Wakeup.",
+          "**Deadlock khi khóa nhiều Mutex**: Luôn dùng `std::scoped_lock(m1, m2)` (C++17) thay vì tự gọi `m1.lock(); m2.lock();` ở hai nơi theo thứ tự ngược nhau.",
+          "**Cache False Sharing**: 2 biến atomic của 2 thread nằm trên cùng 1 Cache Line 64 bytes làm các core liên tục giành quyền sở hữu cache (giao thức MESI) → tách bằng `alignas(64)`."
+        ]
+      }
+    ],
     code: `// ✅ Condition Variable luôn đi kèm predicate để chống Spurious Wakeup
 std::mutex mtx;
 std::condition_variable cv;
@@ -354,6 +462,29 @@ void transfer(Account& a, Account& b) {
         <text x="490" y="132" font-size="8.5" font-weight="700" fill="#34D399">No vtable overhead</text>
       </svg>
     `,
+    sections: [
+      {
+        title: "Đẩy tính toán về Compile-Time với `constexpr` và `consteval`",
+        body: "Trong Embedded/Automotive, chu kỳ CPU và RAM cực kỳ quý giá. `constexpr` (C++11–20) và `consteval` (C++20 — bắt buộc chạy ở compile-time) cho phép thay thế hoàn toàn `#define` macro thiếu type-safety.",
+        points: [
+          "Tạo sẵn bảng tra cứu **CRC-8/CRC-32**, hệ số lọc tín hiệu, hoặc kiểm tra kích thước CAN payload ngay lúc biên dịch → lưu thẳng vào Flash (`.rodata`), **0 chu kỳ CPU lúc chạy**.",
+          "Kết hợp `static_assert` giúp bắt lỗi cấu hình struct/alignment ngay khi compile thay vì để crash trên xe."
+        ]
+      },
+      {
+        title: "Loại bỏ Heap Allocation: `std::span`, `std::string_view`, `std::variant`",
+        body: "Chuẩn **MISRA C++ / AUTOSAR C++14** cấm cấp phát động (`new`/`malloc`) trong vòng lặp runtime để tránh phân mảnh bộ nhớ và độ trễ không tất định:",
+        points: [
+          "**`std::span<T>` (C++20)**: Khung nhìn không sở hữu (`{T* ptr, size_t len}`) bọc mảng C, `std::array` hoặc `std::vector` — thay thế cặp tham số `(uint8_t* buf, size_t len)` dễ gây lỗi tràn bộ đệm mà không tốn copy hay heap.",
+          "**`std::string_view` (C++17)**: Tham chiếu chuỗi zero-copy; lưu ý **không đảm bảo kết thúc bằng `\\0`**.",
+          "**`std::variant<Ts...>` (C++17)**: Tagged union an toàn kiểu, cấp phát hoàn toàn trên Stack — cực mạnh để cài đặt **Finite State Machine** hoặc **Error Handling không cần Exception** (`-fno-exceptions`) thay cho kế thừa `virtual` + `new`."
+        ]
+      },
+      {
+        title: "Static Polymorphism với CRTP & C++20 Concepts",
+        body: "Khi viết lớp HAL (CAN, SPI, I2C driver) nơi kiểu phần cứng đã biết rõ lúc biên dịch, **CRTP (`class Impl : public Base<Impl>`)** giúp đa hình tại compile-time: không tốn con trỏ `vptr`, compiler inline trực tiếp thân hàm `sendImpl()` → tốc độ ngang hàm C thuần nhưng kiến trúc vẫn sạch sẽ theo OOP."
+      }
+    ],
     code: `// Static Polymorphism với CRTP cho HAL Driver (không tốn vtable!)
 template <typename Derived>
 class CanDriverBase {

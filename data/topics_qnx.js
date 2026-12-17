@@ -57,6 +57,26 @@ window.TOPICS_QNX = [
         <text x="240" y="176" text-anchor="middle" font-size="8.5" fill="#A1A1AA">• Proc Manager: MMU Address Space, Pathname Space, Process/Ability Security</text>
       </svg>
     `,
+    sections: [
+      {
+        title: "Kiến trúc `procnto` (PID 1) & 4 đặc tính của Kernel Call trong QNX",
+        body: "Khác với Linux Monolithic đặt mọi driver vào Ring 0, QNX giữ hạt nhân siêu nhỏ (**Microkernel `nto`**) chỉ làm đúng 3 việc: **IPC Engine**, **Thread Scheduling**, và **Hardware Interrupt Dispatch**. Microkernel ghép chung với **Process Manager (`proc`)** (quản lý MMU, tạo process, Pathname Space) tạo thành thực thể duy nhất `procnto` (PID 1).",
+        points: [
+          "**Quy ước CamelCase**: Các hàm gọi thẳng vào Microkernel viết CamelCase (`MsgSend()`, `ThreadCreate()`, `InterruptAttach()`), còn hàm POSIX tiêu chuẩn viết thường (`read()`, `pthread_create()`). Luôn ưu tiên dùng POSIX cover function để code dễ port.",
+          "**Điều gì xảy ra khi gọi Kernel Call?**: Thread thực hiện Software Trap → (1) Nâng đặc quyền lên Ring 0, (2) Hiển lộ không gian địa chỉ `procnto`, (3) Chuyển sang dùng **Kernel Stack** riêng để chống tràn stack từ user.",
+          "**Preemptible & Giữ nguyên Priority**: Dù đang chạy bên trong Kernel Call, thread đó **vẫn giữ nguyên Priority P** và **hoàn toàn có thể bị tiếm quyền (preempt)** bởi thread ưu tiên cao hơn hoặc Hardware IRQ → đảm bảo tính tất định cứng (Hard Determinism)."
+        ]
+      },
+      {
+        title: "Lập lịch Thread-Centric (0–255) & Thuật toán FIFO / RR / Sporadic",
+        body: "Nguyên lý số 1 của QNX Neutrino: **QNX chỉ lập lịch cho Thread, hoàn toàn KHÔNG lập lịch cho Process** (Process chỉ là vỏ chứa không gian địa chỉ MMU và tài nguyên).",
+        points: [
+          "**Thang Priority 0–255**: `0` dành riêng cho Idle thread trên từng core; `10` là mặc định cho ứng dụng thường; `1–63` cho non-root; `64–255` là vùng đặc quyền (cần `PROCMGR_AID_PRIORITY`) thường dùng cho driver/IRQ thread.",
+          "**Quy tắc Preemptive tuyệt đối**: Ở bất kỳ thời điểm nào, thread có Priority cao nhất ở trạng thái `READY` chắc chắn được chạy. Không có cơ chế chia công bằng giữa các Process như Linux CFS.",
+          "**Priority Inheritance (PI) xuyên suốt IPC**: Khi thread ưu tiên cao gửi `MsgSend()` tới một server/driver đang chạy ở priority thấp, QNX tự động nâng priority của thread server lên bằng client cho tới khi `MsgReply()` xong."
+        ]
+      }
+    ],
     code: `// Quy ước QNX: Kernel Call viết CamelCase (MsgSend, ThreadCreate, InterruptAttach)
 // Ưu tiên dùng POSIX cover functions (pthread_create, read, write) để portable!
 
@@ -123,6 +143,30 @@ pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
         <text x="34" y="185" font-size="8" fill="#A1A1AA">🔒 Bảo mật: Không chạy driver bằng Root! Dùng procmgr_ability() (vd: PROCMGR_AID_INTERRUPT, MEM_PHYS) + secpol</text>
       </svg>
     `,
+    sections: [
+      {
+        title: "Resource Manager (RM): Tại sao Driver QNX chạy ở User Space vẫn cực nhanh?",
+        body: "Resource Manager là tiến trình User Space đăng ký quản lý 1 nhánh đường dẫn (vd: `/dev/ser1`, `/dev/can0`) và cung cấp API POSIX chuẩn (`open`, `read`, `write`, `devctl`). Giao tiếp được tối ưu thành 2 pha:",
+        points: [
+          "**Pha 1 — `open()` (Thiết lập kết nối qua `procnto`)**: Client gửi `MsgSend` tới `procnto` hỏi ai quản lý `/dev/can0` → `procnto` trả về `{PID, chid}` của RM → Client gọi `ConnectAttach()` lấy `fd` (`coid`) → Client gửi thông điệp `_IO_CONNECT` tới RM để xác thực quyền và tạo **OCB (Open Control Block)**.",
+          "**Pha 2 — `read()` / `write()` / `devctl()` (Trực tiếp Zero-Intermediary)**: Từ đây trở đi, mọi lệnh đọc/ghi gửi `MsgSend()` **thẳng từ Client tới RM** qua `fd` mà **không bao giờ qua `procnto`** nữa!",
+          "**Lợi thế Safety & Hot-Restart**: Driver crash chỉ làm chết đúng tiến trình User Space đó; hệ thống không Kernel Panic và có thể `slay` + khởi động lại driver tức thì."
+        ]
+      },
+      {
+        title: "4 giai đoạn Boot của QNX & Vai trò của `syspage`",
+        body: "QNX áp dụng triết lý **Pay-As-You-Go** (chỉ khởi chạy những dịch vụ thực sự cần thiết như `io-sock`, `pipe`, `mqueue`, `dumper` trong Boot Script):",
+        points: [
+          "**1. ROM / Bootloader** (U-Boot/UEFI) → **2. IPL (Initial Program Loader)**: Nạp ảnh hệ thống IFS (Image File System) từ Flash vào RAM.",
+          "**3. Startup**: Khởi tạo phần cứng SoC tối thiểu và xây dựng cấu trúc dữ liệu chỉ đọc **`syspage` (System Page)** mô tả toàn bộ CPU cores, RAM map, interrupt controller, clocks.",
+          "**4. `procnto` + Boot Script**: `procnto` đọc `syspage` (tách biệt hoàn toàn khỏi phần cứng board cụ thể — giống vai trò Device Tree của Linux) rồi chạy Boot Script khởi động các driver & app RT."
+        ]
+      },
+      {
+        title: "Mô hình Bảo mật 3 lớp: POSIX Rights + `procmgr_ability()` + `secpol`",
+        body: "Mô hình Root/Non-root truyền thống của Unix quá nguy hiểm (1 driver chạy Root bị hack = mất toàn xe). QNX giải quyết bằng cách bẻ nhỏ quyền Root thành các **Abilities** độc lập (`PROCMGR_AID_INTERRUPT`, `PROCMGR_AID_MEM_PHYS`, `PROCMGR_AID_PRIORITY`...) qua `procmgr_ability()`, rồi kết hợp **Security Policies (`secpol`)** (Mandatory Access Control nạp lúc boot) để cưỡng chế quyền tối thiểu (Least Privilege)."
+      }
+    ],
     code: `// 1. Phân rã quyền Root bằng procmgr_ability() — chỉ giữ đúng quyền cần thiết rồi drop root!
 procmgr_ability(0,
     PROCMGR_ADN_NONROOT | PROCMGR_AOP_ALLOW | PROCMGR_AID_INTERRUPT,
@@ -195,6 +239,29 @@ setuid(1000); // Hạ xuống non-root nhưng vẫn bắt được IRQ & mmap th
         <text x="34" y="185" font-size="8.5" font-weight="700" fill="#92400E">⚡ Hybrid IPC (ADAS/Camera): Dùng POSIX Shared Memory (Zero-Copy Data Plane) + QNX Pulse / MsgSend (Control Plane)!</text>
       </svg>
     `,
+    sections: [
+      {
+        title: "Bài toán Đa hợp Đầu nhận (Multiplexing Dilemma) & 2 chiến lược giải quyết",
+        body: "Một tiến trình trung tâm (Hub/Gateway) trên QNX thường phải nhận dữ liệu đồng thời từ nhiều nguồn: POSIX Message Queue (`mq_receive`), TCP/UDP Socket hoặc Serial (`read`/`poll`), Timer và QNX Native Client (`MsgReceive`). Tuy nhiên **1 thread không thể đồng thời block trên 2 hàm chặn khác nhau**!",
+        points: [
+          "**Chiến lược 1 — Đa luồng phân tách (Multi-Threaded)**: Mỗi kênh 1 thread riêng (Thread 1 chờ `mq_receive`, Thread 2 chờ `MsgReceive`, Thread 3 chờ `poll`). Nhược điểm: phải dùng Mutex/Condvar để đồng bộ dữ liệu chung, tốn RAM stack và dễ deadlock.",
+          "**Chiến lược 2 — Single-Threaded Multiplexing qua QNX Pulse (Khuyên dùng!)**: Biến mọi nguồn sự kiện POSIX thành **QNX Pulse (`SIGEV_PULSE`)** đẩy về **1 Channel (`chid`) duy nhất** và chỉ chờ tại 1 vòng lặp **`MsgReceive()`** → không cần mutex nội bộ, cực nhanh và sạch sẽ!"
+        ]
+      },
+      {
+        title: "Bản chất QNX Native Message Passing vs QNX Pulse",
+        body: "Hiểu rõ khi nào dùng `MsgSend` và khi nào dùng `MsgSendPulse` / `SIGEV_PULSE`:",
+        points: [
+          "**Message Passing (`MsgSend` / `MsgReceive` / `MsgReply`)**: Đồng bộ (Client bị block cho tới khi Server `MsgReply`), truyền payload lớn trực tiếp từ không gian địa chỉ Client ↔ Server, hỗ trợ **Priority Inheritance** tự động.",
+          "**QNX Pulse**: Bất đồng bộ (**Non-blocking** — người gửi không bị chờ, cực kỳ an toàn để Server/ISR báo ngược cho Client mà không bao giờ gây Deadlock vòng lặp!). Payload gọn nhẹ: **8-bit `code`** + **64-bit `value`**. Trong `MsgReceive()`, nhận biết Pulse bằng điều kiện **`rcvid == 0`**.",
+          "**Hybrid IPC (Data Plane + Control Plane)**: Cho Camera/LiDAR/Radar tốc độ cao, dùng **POSIX Shared Memory (`shm_open` + `mmap`)** cho dữ liệu lớn (Zero-Copy) kết hợp **QNX Pulse** để thông báo đồng bộ."
+        ]
+      },
+      {
+        title: "Xử lý Signal an toàn trong Multi-Threaded QNX (`pthread_sigmask` + `sigwaitinfo`)",
+        body: "Async Signal Handler (`sigaction`) rất nguy hiểm trong đa luồng vì có thể cắt ngang thread đang giữ khóa heap/mutex. Chuẩn thực chiến QNX: gọi **`pthread_sigmask(SIG_BLOCK, ...)`** ngay đầu `main()` trước khi tạo worker thread (để mọi thread con kế thừa mask), sau đó tạo **1 thread chuyên biệt** gọi hàm đồng bộ **`sigwaitinfo()`** để xử lý signal an toàn như code thường."
+      }
+    ],
     code: `// Đăng ký nhận Pulse mỗi khi POSIX Message Queue có tin nhắn (Non-blocking!)
 struct sigevent sev;
 SIGEV_PULSE_INIT(&sev, coid, SIGEV_PULSE_PRIO_INHERIT, MY_MQ_PULSE_CODE, 0);
@@ -270,6 +337,37 @@ while (1) {
         <text x="320" y="193" text-anchor="middle" font-size="8.5" font-weight="800" fill="#3F3F46">Automotive SoC (Snapdragon Cockpit / R-Car / i.MX8) — Multi-Core CPU + IOMMU/SMMU + Physical Peripherals</text>
       </svg>
     `,
+    sections: [
+      {
+        title: "Kiến trúc Type-1 Microkernel Hypervisor & Tiến trình `qvm`",
+        body: "Trong xe hơi hiện đại (Cockpit Domain Controller), QNX Hypervisor hợp nhất **Digital Instrument Cluster (ASIL-B/D trên QNX Host)** và **Infotainment IVI (QM trên Android/Linux Guest)** lên chung 1 SoC duy nhất (Snapdragon Cockpit, R-Car, i.MX8):",
+        points: [
+          "**Khác hoàn toàn Machine Emulator (QEMU)**: Emulator dịch phần mềm từng lệnh CPU (chậm 10–1000x). QNX Hypervisor cho **99%+ lệnh của Guest chạy trực tiếp trên bare-metal CPU** ở chế độ Guest (ARM EL0/EL1) nhờ phần cứng ảo hóa (**ARM EL2 + Stage-2 Page Tables** hoặc **Intel VT-x/EPT**).",
+          "**Mỗi Guest VM = 1 tiến trình `qvm` User Space**: Mọi vCPU của Guest thực chất là các **QNX Thread** được Microkernel lập lịch trực tiếp — hưởng trọn khả năng cô lập MMU và lập lịch thời gian thực của QNX.",
+          "**Chu trình Trap (Guest Exit → Handle → VM-Entry)**: Chỉ khi Guest chạm lệnh đặc quyền, truy cập thanh ghi ảo hoặc MMIO ảo mới xảy ra **Guest Exit** nhảy lên EL2/`qvm` xử lý. Tối ưu hiệu năng Hypervisor đồng nghĩa với việc **giảm thiểu số lần Trap**."
+        ]
+      },
+      {
+        title: "Phân loại 3 Cơ chế Ảo hóa Thiết bị (Emulated vs VirtIO vs Pass-through)",
+        body: "Cách bạn cấu hình I/O cho Guest trong file `.qvmconf` quyết định trực tiếp hiệu năng và độ an toàn FFI:",
+        table: {
+          headers: ["Loại thiết bị", "Driver trong Guest", "Tốc độ & Trap", "Chia sẻ nhiều VM?"],
+          rows: [
+            ["**Emulated (`vdev-*`)**", "Driver gốc (Unmodified)", "Chậm (Trap từng lệnh đọc/ghi thanh ghi)", "Có (qua phần mềm Host)"],
+            ["**Para-virtualized (`VirtIO`)**", "Driver VirtIO (Aware)", "Rất nhanh (gom batch qua Virtqueue Ring)", "Có — chuẩn cho NIC, Block, Audio, GPU"],
+            ["**Pass-through (`pass`)**", "Driver phần cứng gốc", "Nhanh nhất (~100% Bare-Metal, gần 0 Trap)", "Không (độc quyền 1 VM) — **Bắt buộc SMMU!**"]
+          ]
+        }
+      },
+      {
+        title: "Giao tiếp Liên phân vùng (Guest↔Guest & Guest↔Host) & Điểm đen Real-Time",
+        body: "QNX Hypervisor cung cấp 2 kênh chuẩn: **`vdev-shmem`** (Zero-Copy Shared Memory + **Virtual Interrupt Notifications** cho luồng dữ liệu lớn Camera/ADAS) và **`VirtIO-Net`** (ngăn xếp TCP/IP chuẩn qua `io-sock` cho Control Plane / SOME-IP / Internet).",
+        points: [
+          "**Spinlock Holder Preemption**: Nếu vCPU 1 của Linux Guest đang giữ spinlock mà bị QNX Host preempt, vCPU 2 sẽ quay vòng đốt CPU chờ vô ích → giải quyết bằng **CPU Clustering / Core Pinning** và **Compressed Priorities**.",
+          "**An toàn DMA với Pass-through**: Luôn bật **IOMMU / ARM SMMU** cho thiết bị Pass-through để phần cứng chặn mọi lệnh DMA từ Guest Linux tràn sang vùng RAM của QNX Host (ASIL)."
+        ]
+      }
+    ],
     code: `# Cấu hình QNX Hypervisor VM (*.qvmconf) — kết hợp Pass-through, VirtIO & vdev-shmem
 system my_linux_ivi
 ram 0x80000000,0x40000000           # Cấp 1GB Typed Memory riêng biệt

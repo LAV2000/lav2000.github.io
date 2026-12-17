@@ -369,6 +369,48 @@ window.INTERVIEW_QA = [
     keywords: ["top -H", "perf record -g", "thread apply all bt", "futex", "strace -f -T"],
     followup: "Sự khác biệt cơ bản giữa `strace` và `perf` về mặt ảnh hưởng hiệu năng? (`strace` dùng `ptrace` chặn mọi syscall nên làm chậm app 10–50x, chỉ dùng ngắn hạn; `perf` dùng hardware PMU sampling nên overhead rất thấp < 1–3%)."
   },
+  {
+    id: "qa-sys-5",
+    domain: "systems",
+    domainLabel: "System & Debug",
+    level: "Senior",
+    question: "Các loại UML Diagram chính được chia nhóm thế nào? Trong dự án Automotive (ASPICE SWE.2 / SWE.3), bạn chọn sơ đồ nào cho từng giai đoạn?",
+    answer: [
+      "UML chia thành 2 nhóm: **Structural (Cấu trúc tĩnh — 'What')**: Class, Component, Deployment, Package, Composite, Object; và **Behavioral (Hành vi động — 'How/When')**: Sequence, State Machine, Activity, Use Case, Timing, Communication.",
+      "**SWE.2 (Software Architecture)**: Dùng **Component Diagram** (khối phần mềm & Provided/Required Interface), **Deployment Diagram** (ánh xạ SW lên SoC/MCU/VM/Hypervisor), và **Sequence Diagram** (tương tác động IPC/SOME-IP giữa các component).",
+      "**SWE.3 (Detailed Design)**: Dùng **Class Diagram** (cấu trúc lớp OOP C++), **State Machine Diagram** (vòng đời ECU/Power Mode/ADAS/Error State), và **Activity Diagram** (luồng thuật toán có nhánh song song Fork/Join)."
+    ],
+    keywords: ["Structural vs Behavioral", "ASPICE SWE.2 / SWE.3", "Component / Deployment", "Sequence / State Machine"],
+    followup: "Khi nào nên dùng **Timing Diagram** thay vì Sequence Diagram? (Khi cần chứng minh ràng buộc thời gian cứng tuyệt đối theo ms/µs như Cold Boot < 2s, Watchdog timeout, hoặc phân tích Priority Inversion trên RTOS)."
+  },
+  {
+    id: "qa-sys-6",
+    domain: "systems",
+    domainLabel: "System & Debug",
+    level: "Senior",
+    question: "Trong UML Class Diagram, phân biệt **Composition**, **Aggregation**, **Association** và **Dependency** khi ánh xạ sang C++?",
+    answer: [
+      "**Composition (`◆───` thoi đen — Sở hữu chặt)**: Object con là một phần sống chết cùng Object cha (cha destroy → con destroy). Trong C++: biến thành viên by value (`RingBuffer buf_;`) hoặc `std::unique_ptr<T>`.",
+      "**Aggregation (`◇───` thoi trắng — Sở hữu lỏng)**: Object con được truyền từ ngoài vào và vẫn tiếp tục tồn tại khi cha bị hủy. Trong C++: raw pointer `T*`, reference `T&`, hoặc `std::shared_ptr<T>` dùng chung.",
+      "**Dependency (`┄┄┄>` nét đứt — Phụ thuộc tạm thời)**: Chỉ dùng làm kiểu tham số hàm hoặc biến cục bộ trong 1 method (`void send(const CanFrame& f)`), không lưu làm member của class."
+    ],
+    keywords: ["Composition (unique_ptr)", "Aggregation (T* / T&)", "Dependency (method param)", "Ownership Lifecycle"],
+    followup: "Mũi tên nét liền tam giác rỗng (`──▷`) khác gì mũi tên nét đứt tam giác rỗng (`┄┄▷`)? (Nét liền = **Inheritance/Generalization** kế thừa class cụ thể; nét đứt = **Realization** implement interface thuần ảo `= 0`)."
+  },
+  {
+    id: "qa-sys-7",
+    domain: "systems",
+    domainLabel: "System & Debug",
+    level: "Senior",
+    question: "Khi nào nên chọn **State Machine Diagram** thay vì **Activity Diagram** hoặc **Sequence Diagram**?",
+    answer: [
+      "Chọn **State Machine Diagram** khi hành vi của **1 thực thể đơn lẻ** phụ thuộc vào **trạng thái hiện tại** và thay đổi khi nhận **Event** (có thể kèm `[Guard]` và `entry/do/exit` action) — ví dụ: ECU Power Mode (Sleep/Run/Shutdown), CAN Bus-Off, UDS Session, ADAS Mode.",
+      "Chọn **Activity Diagram** khi mô tả **luồng xử lý quy trình / thuật toán** từ điểm bắt đầu đến kết thúc, có rẽ nhánh quyết định và luồng song song (**Fork/Join**, **Swimlanes**) — ví dụ: OTA Update A/B Partition, Boot pipeline.",
+      "Chọn **Sequence Diagram** khi trọng tâm là **thứ tự trao đổi thông điệp qua lại giữa nhiều thực thể/process** theo thời gian — ví dụ: bắt tay SOME/IP-SD, UDS Flashing, QNX Resource Manager `open()`."
+    ],
+    keywords: ["State-Driven (1 Entity)", "Flow/Parallel Fork-Join", "Multi-Entity Message Order"],
+    followup: "Trong ISO 26262, vẽ State Machine Diagram cho tính năng an toàn bắt buộc phải chú ý điều gì? (Phải định nghĩa rõ **Initial State**, **Fault / Safe State**, và xử lý mọi **Unexpected Event** để không rơi vào trạng thái không xác định)."
+  },
 
   // ==================== QNX RTOS & QNX HYPERVISOR ====================
   {
@@ -670,6 +712,32 @@ window.QUIZ_QUESTIONS = [
     ],
     correct: 1,
     explanation: "`vdev-shmem` ánh xạ cùng một vùng RAM vật lý cho cả 2 VM (Zero-Copy Data Plane) và hỗ trợ Virtual Interrupt để đánh thức bên nhận tức thì khi có dữ liệu mới."
+  },
+  {
+    id: "qz-15",
+    domain: "systems",
+    question: "Bạn cần thiết kế tài liệu kiến trúc (ASPICE SWE.2) mô tả các tiến trình Linux/QNX, Hypervisor VM và vị trí chạy trên SoC/MCU vật lý. Nên chọn cặp UML Diagram nào?",
+    options: [
+      "Use Case Diagram & Object Diagram",
+      "Component Diagram & Deployment Diagram",
+      "Activity Diagram & Timing Diagram",
+      "Chỉ cần Class Diagram là đủ"
+    ],
+    correct: 1,
+    explanation: "Component Diagram mô tả các khối phần mềm + giao diện Port/IPC; Deployment Diagram mô tả việc triển khai các khối đó lên phần cứng vật lý (SoC, MCU, Hypervisor VM, bus CAN/Ethernet)."
+  },
+  {
+    id: "qz-16",
+    domain: "systems",
+    question: "Trong UML Class Diagram, class `EcuController` chứa member `std::unique_ptr<CanRingBuffer> buf_;`. Quan hệ chính xác giữa `EcuController` và `CanRingBuffer` là gì?",
+    options: [
+      "Dependency (mũi tên nét đứt)",
+      "Aggregation (hình thoi trắng)",
+      "Composition (hình thoi đen)",
+      "Realization (mũi tên nét đứt tam giác rỗng)"
+    ],
+    correct: 2,
+    explanation: "`std::unique_ptr` biểu diễn quyền sở hữu độc quyền (exclusive ownership): khi `EcuController` bị hủy, `CanRingBuffer` bị hủy ngay theo → đó là **Composition (hình thoi đen)**."
   }
 ];
 
@@ -754,6 +822,22 @@ window.CHEAT_SHEETS = [
       ["Đa hợp sự kiện (Multiplex)", "`epoll` + `timerfd`/`signalfd`/`eventfd`", "`MsgReceive()` duy nhất + **QNX Pulse (`SIGEV_PULSE`)**"],
       ["Phân quyền chi tiết", "Linux Capabilities (`CAP_SYS_NICE`...) + SELinux", "`procmgr_ability()` (`PROCMGR_AID_*`) + `secpol`"],
       ["Xem tiến trình / Thread", "`ps -eLf`, `top -H`, `dmesg`", "`pidin`, `pidin threads`, `slog2info`, `slay <proc>`"]
+    ]
+  },
+  {
+    id: "cs-uml-guide",
+    title: "Ma trận chọn nhanh UML Diagram (Embedded / Automotive ASPICE)",
+    badge: "UML & Design",
+    headers: ["Bài toán cần trình bày", "Chọn UML Diagram", "Nhóm", "Ví dụ thực tế Embedded / Automotive"],
+    rows: [
+      ["Kiến trúc module, SWC, Daemon & Port/IPC", "**Component Diagram**", "Structural", "AUTOSAR SWC, QNX Resource Manager, vsomeip services (SWE.2)"],
+      ["Ánh xạ SW lên phần cứng ECU / SoC / VM", "**Deployment Diagram**", "Structural", "Cockpit SoC chạy QNX Host + Linux Guest + Safety Island MCU"],
+      ["Thiết kế chi tiết OOP C++, Interface, HAL", "**Class Diagram**", "Structural", "ICanDriver, SocketCanDriver, Composition (`unique_ptr`) (SWE.3)"],
+      ["Luồng bắt tay, gọi hàm / IPC giữa nhiều khối", "**Sequence Diagram**", "Behavioral", "SOME/IP-SD Offer/Subscribe, UDS Flash `0x10→0x27→0x34`, QNX `open()`"],
+      ["Vòng đời trạng thái của 1 thực thể theo Event", "**State Machine Diagram**", "Behavioral", "Power Mode (Sleep/Run), CAN Bus-Off Recovery, ADAS Standby→Active"],
+      ["Quy trình thuật toán, phân luồng song song", "**Activity Diagram**", "Behavioral", "OTA Update A/B Partition có rollback, Cold Boot Fork/Join"],
+      ["Ràng buộc deadline thời gian cứng (ms/µs)", "**Timing Diagram**", "Behavioral", "Rear-View Camera < 2s, Watchdog 50ms, Priority Inversion RTOS"],
+      ["Chốt phạm vi tính năng với PM / Khách hàng", "**Use Case Diagram**", "Behavioral", "Driver/Tester/Cloud ↔ Hệ thống IVI/Diagnostics (SWE.1)"]
     ]
   }
 ];

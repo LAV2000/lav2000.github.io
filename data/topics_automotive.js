@@ -69,6 +69,29 @@ window.TOPICS_AUTOMOTIVE = [
         <text x="452" y="166" font-size="8" fill="#B91C1C">Recovery: 128 × 11 recessive bits</text>
       </svg>
     `,
+    sections: [
+      {
+        title: "Nguyên lý vật lý (CAN_H / CAN_L) & Cơ chế Arbitration không phá hủy",
+        body: "Bus CAN sử dụng tín hiệu vi sai 2 dây (**CAN_H** và **CAN_L**) chống nhiễu điện từ cực tốt trong môi trường động cơ/biến tần xe điện, với 2 điện trở đầu cuối **120 Ω** ở 2 đầu dây (đo song song khi tắt nguồn phải ~60 Ω).",
+        points: [
+          "**Dominant (bit `0`) vs Recessive (bit `1`)**: Khi chênh lệch áp `V(CAN_H) - V(CAN_L) ≈ 2V` là bit `0` (Dominant); khi `≈ 0V` là bit `1` (Recessive). Trên bus, bit `0` luôn đè thắng bit `1`.",
+          "**Non-Destructive Bitwise Arbitration**: Khi 2 ECU cùng phát tại 1 thời điểm, mỗi ECU vừa gửi từng bit của **Arbitration ID** vừa đọc ngược lại bus. ECU nào phát `1` nhưng đọc thấy `0` lập tức biết có bản tin ưu tiên cao hơn → tự rút lui sang chế độ lắng nghe mà **không làm hỏng gói tin của người thắng**. Do đó **CAN ID càng nhỏ → Độ ưu tiên càng cao**."
+        ]
+      },
+      {
+        title: "CAN-FD (Flexible Data-Rate) nâng cấp những gì so với Classic CAN?",
+        body: "Classic CAN bị nghẽn cổ chai ở mức 1 Mbps và 8 bytes payload. **CAN-FD** giải quyết triệt để mà vẫn giữ dây dẫn 2 lõi cũ:",
+        points: [
+          "**Payload tăng 8 lần (tối đa 64 bytes)**: Trường DLC 4-bit từ 9..15 được ánh xạ phi tuyến sang `12, 16, 20, 24, 32, 48, 64` bytes.",
+          "**Dual Bitrate với bit BRS (Bit Rate Switch)**: Pha Arbitration vẫn chạy chậm (vd: 500 kbps) để đảm bảo tín hiệu kịp lan truyền toàn xe khi phân xử xung đột; ngay sau khi 1 ECU thắng quyền phát, bit `BRS=1` cho phép tăng tốc độ pha Data lên **2–5 Mbps (tối đa 8 Mbps)**.",
+          "**CRC tăng cường**: Dùng CRC 17-bit (≤16B) hoặc 21-bit (>16B) kèm bộ đếm Stuff Bit để chống sót lỗi trên frame dài."
+        ]
+      },
+      {
+        title: "Máy trạng thái lỗi (TEC/REC) & Bus-Off Recovery",
+        body: "Mỗi CAN Controller duy trì 2 bộ đếm phần cứng: **TEC (Transmit Error Counter)** và **REC (Receive Error Counter)**. Khi phát hiện lỗi (Bit Error, Stuff Error, CRC Error, ACK Error), TEC tăng `+8` (gửi thành công giảm `-1`): **Error Active** (`< 128`) → **Error Passive** (`≥ 128`) → **Bus-Off** (`> 255`: tự ngắt TX để không phá hỏng cả bus xe). Trên Linux SocketCAN luôn cấu hình `restart-ms 100` để tự phục hồi sau Bus-Off!"
+      }
+    ],
     code: `# Cấu hình CAN-FD (500kbps arbitration / 2Mbps data) + restart-ms trên Linux
 sudo ip link set can0 type can bitrate 500000 dbitrate 2000000 fd on restart-ms 100
 sudo ip link set can0 up
@@ -136,6 +159,25 @@ struct can_filter rfilter[1] = { { .can_id = 0x120, .can_mask = CAN_SFF_MASK } }
         <text x="24" y="202" font-size="9" font-weight="700" fill="#52525B">🔑 Xu hướng hiện đại (SDV): Zone Controller dùng Classic (điều khiển tải/cảm biến) ↔ Central HPC chạy Adaptive Linux/QNX!</text>
       </svg>
     `,
+    sections: [
+      {
+        title: "AUTOSAR Classic: Kiến trúc phân tầng tĩnh cho MCU & Hard Real-Time",
+        body: "AUTOSAR Classic ra đời để tách phần mềm ứng dụng (SWC) khỏi phần cứng vi điều khiển (MCU) thông qua 3 tầng chặt chẽ, tất cả được sinh code C tĩnh từ file **ARXML** lúc biên dịch:",
+        points: [
+          "**Application Layer (SWC — Software Components)**: Chứa logic điều khiển (phanh, động cơ, BMS, cửa xe), giao tiếp qua Port (Sender-Receiver hoặc Client-Server) hoàn toàn không biết phần cứng bên dưới.",
+          "**RTE (Runtime Environment)**: Lớp keo trung gian được tool sinh tự động — định tuyến tín hiệu giữa các SWC trên cùng ECU hoặc gọi xuống BSW nếu cần gửi qua mạng CAN/LIN.",
+          "**BSW (Basic Software)**: Gồm 3 lớp nhỏ — *Services Layer* (OSEK OS, Com, DCM/DEM Diagnostics, NvM), *ECU Abstraction* (CanIf, MemIf), và *MCAL* (Microcontroller Abstraction Layer: CanDrv, SpiDrv, AdcDrv chạm trực tiếp thanh ghi MCU)."
+        ]
+      },
+      {
+        title: "AUTOSAR Adaptive: Service-Oriented Architecture (SOA) cho SoC & SDV",
+        body: "Xe tự lái (ADAS), Buồng lái số (Cockpit) và Software-Defined Vehicle (SDV) cần AI, Camera, Ethernet tốc độ cao và cập nhật OTA từng ứng dụng độc lập — điều mà Classic tĩnh không làm được:",
+        points: [
+          "**Nền tảng**: Chạy trên **POSIX OS (Embedded Linux / QNX)** với **Modern C++14/17**; mỗi Adaptive Application là 1 **Process độc lập có MMU bảo vệ**.",
+          "**Các Functional Cluster cốt lõi của ARA**: **`ara::com`** (giao tiếp SOA qua SOME/IP hoặc DDS), **`ara::exec`** (quản lý vòng đời app, Machine States & Function Groups — tương tự systemd cho xe), **`ara::phm`** (Platform Health Management: Alive/Deadline/Logical Supervision + Watchdog), **`ara::diag`** (UDS/DoIP), **`ara::per`** (Persistency), **`ara::log`** (DLT logging)."
+        ]
+      }
+    ],
     code: `// Ví dụ mô phỏng luồng ara::com (Adaptive AUTOSAR) phía Client (Proxy)
 auto handles = RadarServiceProxy::FindService(InstanceIdentifier("1"));
 if (!handles.empty()) {
@@ -207,6 +249,25 @@ if (!handles.empty()) {
         <text x="318" y="158" text-anchor="middle" font-size="8.5" font-weight="700" fill="#92400E">4. Request / Response (Method RPC) &amp; Field Get/Set</text>
       </svg>
     `,
+    sections: [
+      {
+        title: "Cơ chế SOME/IP & Service Discovery (SD) trên Automotive Ethernet",
+        body: "Thay vì gửi tín hiệu tĩnh theo chu kỳ như CAN (dù không ai cần vẫn gửi gây nghẽn băng thông), **SOME/IP** hoạt động theo mô hình **Service-Oriented (Publish/Subscribe & RPC)** trên UDP/TCP:",
+        points: [
+          "**SOME/IP-SD (UDP Multicast Port 30490)**: Khi Server khởi động, nó phát `OfferService` (kèm Service ID, Instance ID, IP/Port, TTL). Client cần dịch vụ sẽ phát `FindService` và gửi `SubscribeEventGroup` để chỉ nhận đúng dữ liệu mình cần.",
+          "**Phân biệt 3 khái niệm cốt lõi**: (1) **Method** = lời gọi hàm RPC (`Request/Response` hoặc `Fire & Forget`); (2) **Event** = Pub/Sub một chiều khi có sự kiện hoặc theo chu kỳ; (3) **Field** = thuộc tính có trạng thái (gồm `Getter`, `Setter`, `Notifier` — điểm khác biệt lớn nhất là Client vừa subscribe sẽ nhận ngay **Initial Event** chứa giá trị hiện tại).",
+          "**Kiến trúc `vsomeip` trên Linux**: Mỗi ECU chỉ chạy 1 **Routing Manager** (`routingmanagerd`) quản lý bảng dịch vụ và giao tiếp Ethernet ra ngoài; các process cùng ECU trao đổi nội bộ cực nhanh qua Unix Domain Socket / Shared Memory."
+        ]
+      },
+      {
+        title: "Chẩn đoán UDS (ISO 14229) & Transport Layer (ISO-TP / DoIP)",
+        body: "UDS là ngôn ngữ chuẩn toàn cầu giữa Máy chẩn đoán (Tester) và ECU để đọc lỗi (DTC), đọc/ghi cấu hình (DID) và Flash Firmware:",
+        points: [
+          "**Tầng vận chuyển**: Trên CAN (8B/64B), gói UDS dài hàng KB được phân mảnh bởi **ISO-TP (ISO 15765-2)** qua Single Frame / First Frame / Flow Control / Consecutive Frame. Trên Automotive Ethernet, UDS chạy qua **DoIP (Diagnostics over IP — ISO 13400, TCP/UDP port 13400)** giúp tốc độ flash nhanh gấp hàng chục lần.",
+          "**Cấu trúc phản hồi**: Positive Response luôn là **`SID + 0x40`** (vd: `0x22 → 0x62`). Negative Response là **`0x7F [SID] [NRC]`** — quan trọng nhất là **NRC `0x78` (ResponsePending)** báo Tester chuyển sang chờ P2* timeout (~5s) khi ECU đang xóa Flash lâu."
+        ]
+      }
+    ],
     code: `// Các UDS Service ID (SID) kỹ sư Automotive PHẢI thuộc lòng khi phỏng vấn:
 // 0x10 - DiagnosticSessionControl (01: Default, 02: Programming, 03: Extended)
 // 0x11 - ECUReset (01: HardReset, 03: SoftReset)
@@ -265,6 +326,27 @@ if (!handles.empty()) {
         <text x="444" y="104" font-size="8" fill="#78350F">• Safe State Transition</text>
       </svg>
     `,
+    sections: [
+      {
+        title: "Phân loại ASIL (QM → ASIL A/B/C/D) & Quy trình HARA",
+        body: "**ISO 26262** không đảm bảo xe 'không bao giờ hỏng' mà đảm bảo rủi ro do lỗi điện/điện tử (E/E) giảm xuống mức chấp nhận được. Ở bước **HARA (Hazard Analysis and Risk Assessment)**, mỗi tình huống nguy hiểm được chấm theo 3 trục:",
+        points: [
+          "**Severity (S0–S3)**: Mức độ nghiêm trọng của chấn thương (S3 = nguy hiểm tính mạng).",
+          "**Exposure (E0–E4)**: Tần suất xảy ra tình huống lái xe đó (E4 = xảy ra thường xuyên).",
+          "**Controllability (C0–C3)**: Khả năng tài xế tự xử lý/tránh tai nạn (C3 = khó/không thể kiểm soát).",
+          "Kết hợp `(S, E, C)` ra mức **QM** (chỉ cần quản lý chất lượng chuẩn) hoặc **ASIL A → D** (ASIL-D khắt khe nhất: phanh tự động, lái điện EPS, túi khí — yêu cầu 100% **MC/DC Code Coverage**, Lockstep CPU, review độc lập)."
+        ]
+      },
+      {
+        title: "Freedom From Interference (FFI) trên Mixed-Criticality SoC",
+        body: "Khi phần mềm **QM** (như Embedded Linux/Android IVI) chạy chung SoC với phần mềm **ASIL-B** (như Digital Cluster Telltales / Rear Camera), bạn bắt buộc phải chứng minh **FFI** trên 3 trục nếu không muốn phải làm lại toàn bộ Linux theo chuẩn ASIL:",
+        points: [
+          "**Spatial / Memory FFI**: Dùng Type-1 Hypervisor + MMU + **SMMU/IOMMU** cô lập hoàn toàn vùng RAM và kênh DMA giữa các VM.",
+          "**Temporal / Execution FFI**: Tách CPU Core riêng hoặc Time Partitioning + External Hardware Watchdog để Linux bị treo/100% CPU không làm trễ khung hình Cluster.",
+          "**Communication FFI (E2E Protection)**: Mọi gói tin CAN / SOME-IP / Shared Memory giữa QM và ASIL phải bọc **AUTOSAR E2E**: gồm **CRC** (tính kèm DataID chống giả/hỏng bit), **Alive Counter** (tăng dần chống mất/lặp/treo ECU), và **Timeout Detection**."
+        ]
+      }
+    ],
     code: `// AUTOSAR E2E (End-to-End) Protection cho bản tin an toàn (CAN / SOME-IP)
 // Chống: Repetition, Loss, Delay, Masquerade, Corruption!
 struct SafetyCanPayload {
