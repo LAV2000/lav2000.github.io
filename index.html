@@ -2,12 +2,15 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Fitness & Diet Tracker - Văn & Oanh</title>
-  <!-- Google Fonts: Plus Jakarta Sans -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Embedded &amp; Automotive Mastery — Lương Anh Văn</title>
+  <meta name="description" content="Hệ thống ôn tập kiến thức chuyên sâu &amp; phỏng vấn Senior C++ Embedded Linux, Automotive (AUTOSAR, CAN-FD, SOME/IP, ISO 26262)" />
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -16,22 +19,20 @@
         extend: {
           fontFamily: {
             sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
           }
         }
       }
     };
   </script>
+
   <style>
     * {
       -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-    input, textarea, select {
-      user-select: text;
     }
     ::-webkit-scrollbar {
-      width: 4px;
-      height: 4px;
+      width: 5px;
+      height: 5px;
     }
     ::-webkit-scrollbar-thumb {
       background: #D4D4D8;
@@ -48,2059 +49,562 @@
       transform: rotate(-90deg);
       transform-origin: 50% 50%;
     }
+    /* Inline code styling inside Q&A / pitfalls */
+    .rich-text code {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.86em;
+      background: #F4F4F5;
+      color: #18181B;
+      padding: 0.1rem 0.35rem;
+      border-radius: 0.375rem;
+      font-weight: 600;
+    }
+    .rich-text strong {
+      color: #18181B;
+      font-weight: 700;
+    }
+    .flashcard-inner {
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
   </style>
 </head>
-<body class="bg-[#F0F1F3] text-[#18181B] font-sans min-h-screen flex items-center justify-center p-0 md:p-6 antialiased">
+<body class="bg-[#F0F1F3] text-[#18181B] font-sans min-h-screen antialiased lg:p-5 flex justify-center">
 
-  <!-- Mobile Container Frame -->
-  <div class="w-full max-w-[440px] h-[100vh] md:h-[900px] md:max-h-[94vh] bg-white md:rounded-[44px] md:shadow-2xl md:ring-1 md:ring-black/5 flex flex-col relative overflow-hidden transition-all duration-300">
-    
-    <!-- Top Bar: Segmented 1-Click Profile Switcher & Target -->
-    <header class="pt-3 px-4 pb-2.5 flex items-center justify-between z-20 shrink-0 border-b border-zinc-100/90 bg-white">
-      <!-- Segmented Profile Buttons (1-Tap Instant Switch) -->
-      <div class="flex items-center bg-zinc-100 p-1 rounded-full border border-zinc-200/70 gap-1">
-        <button id="pill-profile-van" onclick="selectProfile('van')" 
-                class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all bg-black text-white shadow-sm">
-          <span id="badge-icon-van" class="w-4 h-4 rounded-full bg-white text-black text-[9px] font-black flex items-center justify-center">V</span>
-          <span>Lương Anh Văn</span>
-        </button>
-        <button id="pill-profile-oanh" onclick="selectProfile('oanh')" 
-                class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all text-zinc-600 hover:text-black">
-          <span id="badge-icon-oanh" class="w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">O</span>
-          <span>Đào Phương Oanh</span>
-        </button>
-      </div>
-      
-      <!-- Target Badge & Settings Trigger -->
-      <button onclick="openSettingsModal()" title="Cài đặt mục tiêu" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200 border border-zinc-200/80 text-[11px] font-bold text-zinc-800 transition-all shrink-0">
-        <span id="target-pulse-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span id="header-target-label">69 ➔ 62 kg</span>
-        <svg class="w-3 h-3 text-zinc-400 ml-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-          <circle cx="12" cy="12" r="3"/>
-        </svg>
-      </button>
-    </header>
+  <!-- Global SVG Arrow Markers (ensures all inline architecture diagrams render crisp arrows) -->
+  <svg width="0" height="0" class="absolute pointer-events-none" aria-hidden="true">
+    <defs>
+      <marker id="arrow-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#18181B"/>
+      </marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+      </marker>
+    </defs>
+  </svg>
 
-    <!-- INLINE HEALTH EVALUATION & PLAN OVERVIEW CARD (Compact & Sleek) -->
-    <div class="px-4 pt-1.5 pb-1 shrink-0">
-      <div id="eval-card-container" class="w-full bg-zinc-900 text-white rounded-2xl p-2.5 px-3 shadow-sm border border-zinc-800 transition-all">
-        <!-- Summary bar (Click to expand/collapse) -->
-        <div onclick="toggleEvaluationCard()" class="flex items-center justify-between cursor-pointer select-none gap-2">
-          <div class="flex items-center gap-2 min-w-0 flex-1">
-            <span id="eval-card-avatar" class="w-6 h-6 rounded-full bg-white text-black text-[10px] font-black flex items-center justify-center shrink-0">V</span>
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5">
-                <h3 id="eval-card-title" class="text-xs font-bold text-white truncate">Chỉ số: Lương Anh Văn (1m71)</h3>
-                <span id="eval-card-tag" class="text-[8.5px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0 whitespace-nowrap">Giảm 62kg (60N)</span>
-              </div>
-              <p id="eval-card-quick-metrics" class="text-[10px] text-zinc-400 truncate mt-0.5">BMI 23.6 ➔ 21.2 • 1.550 kcal • 2.8L nước</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-1 shrink-0 text-zinc-400 hover:text-white">
-            <span id="eval-card-toggle-text" class="text-[10px] font-medium">Chi tiết</span>
-            <svg id="eval-card-chevron" class="w-3.5 h-3.5 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-            </svg>
-          </div>
-        </div>
+  <!-- RESPONSIVE APP SHELL: Full-bleed on Mobile, Elevated Rounded Workspace on Desktop -->
+  <div class="w-full lg:max-w-[1380px] min-h-screen lg:min-h-[calc(100vh-2.5rem)] lg:h-[calc(100vh-2.5rem)] bg-white lg:rounded-[36px] lg:shadow-2xl lg:ring-1 lg:ring-black/5 flex flex-col lg:flex-row relative overflow-hidden">
 
-        <!-- Collapsible Content -->
-        <div id="eval-card-content" class="hidden mt-3 pt-3 border-t border-zinc-800/80 space-y-3 text-xs max-h-[60vh] overflow-y-auto hide-scrollbar">
-          <!-- 6 Metrics Grid -->
-          <div>
-            <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">1. CHỈ SỐ CHUYỂN HÓA CƠ THỂ</span>
-            <div class="grid grid-cols-3 gap-2">
-              <div class="bg-zinc-900 border border-zinc-800 p-2 rounded-2xl text-center">
-                <span class="text-[8.5px] text-zinc-400 font-bold uppercase block">BMI Hiện tại</span>
-                <span id="card-bmi-val" class="text-sm font-black text-white">23.6</span>
-                <span id="card-bmi-status" class="text-[8px] font-bold text-amber-400 block mt-0.5">Cận thừa cân</span>
-              </div>
-              <div class="bg-zinc-900 border border-zinc-800 p-2 rounded-2xl text-center">
-                <span class="text-[8.5px] text-zinc-400 font-bold uppercase block">BMR (Cơ bản)</span>
-                <span id="card-bmr-val" class="text-sm font-black text-white">1.630</span>
-                <span class="text-[8px] font-semibold text-zinc-400 block mt-0.5">kcal/ngày</span>
-              </div>
-              <div class="bg-zinc-900 border border-zinc-800 p-2 rounded-2xl text-center">
-                <span class="text-[8.5px] text-zinc-400 font-bold uppercase block">TDEE (Tiêu hao)</span>
-                <span id="card-tdee-val" class="text-sm font-black text-white">1.980</span>
-                <span class="text-[8px] font-semibold text-zinc-400 block mt-0.5">kcal/ngày</span>
-              </div>
-              <div class="bg-zinc-900 border border-zinc-800 p-2 rounded-2xl text-center">
-                <span class="text-[8.5px] text-zinc-400 font-bold uppercase block">Mục tiêu Calo</span>
-                <span id="card-target-cal" class="text-sm font-black text-emerald-400">1.550</span>
-                <span id="card-cal-diff" class="text-[8px] font-bold text-emerald-400 block mt-0.5">Thâm hụt -430</span>
-              </div>
-              <div class="bg-zinc-900 border border-zinc-800 p-2 rounded-2xl text-center">
-                <span class="text-[8.5px] text-zinc-400 font-bold uppercase block">Mục tiêu Nước</span>
-                <span id="card-water-val" class="text-sm font-black text-blue-400">2.8L</span>
-                <span id="card-water-sub" class="text-[8px] font-semibold text-blue-400 block mt-0.5">Tiêu phù nề</span>
-              </div>
-              <div class="bg-zinc-900 border border-zinc-800 p-2 rounded-2xl text-center">
-                <span class="text-[8.5px] text-zinc-400 font-bold uppercase block">Mục tiêu Giảm</span>
-                <span id="card-weight-goal" class="text-sm font-black text-white">-7.0 kg</span>
-                <span id="card-days-goal" class="text-[8px] font-bold text-zinc-400 block mt-0.5">60 ngày</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Diagnosis -->
-          <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-2.5">
-            <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1">2. ĐÁNH GIÁ THỂ TRẠNG & TÍCH MỠ THEO CHIỀU CAO</span>
-            <div id="card-diagnosis-content" class="text-[10.5px] text-zinc-300 space-y-1.5 leading-relaxed"></div>
-          </div>
-
-          <!-- 3 Phases Roadmap -->
-          <div>
-            <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1">3. LỘ TRÌNH CHI TIẾT</span>
-            <div id="card-phases-container" class="space-y-1.5 text-zinc-200"></div>
-          </div>
-
-          <!-- Golden Rules -->
-          <div class="bg-emerald-950/70 border border-emerald-800/40 rounded-2xl p-2.5">
-            <span class="text-[10px] font-bold text-emerald-400 uppercase tracking-wider block mb-1">4. NGUYÊN TẮC VÀNG BẮT BUỘC</span>
-            <ul id="card-rules-list" class="text-[10px] text-emerald-200 space-y-1 pl-4 list-disc"></ul>
-          </div>
-
-          <button onclick="openEvaluationModal()" class="w-full py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold transition-all flex items-center justify-center gap-1.5">
-            <span>Phóng to toàn màn hình</span>
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Notice for aggressive 30-day goal for Oanh (Height: 1m55) -->
-    <div id="oanh-safety-alert" class="hidden bg-rose-50 border-b border-rose-200/70 px-4 py-2 flex items-start gap-2 text-[10.5px] text-rose-800 shrink-0">
-      <span class="text-sm">⚠️</span>
+    <!-- ================================================================== -->
+    <!-- DESKTOP LEFT SIDEBAR (Hidden on Mobile, Visible >= lg)             -->
+    <!-- ================================================================== -->
+    <aside class="hidden lg:flex lg:w-64 xl:w-72 shrink-0 flex-col border-r border-zinc-100 bg-zinc-50/60 p-5 justify-between">
       <div>
-        <b>Mục tiêu ép cân 30 ngày cho nữ 1m55 (52kg ➔ 44kg):</b> Cắt giảm muối tối đa, ăn 1.150 - 1.200 kcal & tập Pilates/cardio thon chân 40p mỗi ngày. Uống đủ 2.2L nước để cơ thể săn gọn, không suy kiệt!
-      </div>
-    </div>
-
-    <!-- CONTENT SCREENS CONTAINER -->
-    <main class="flex-1 overflow-y-auto hide-scrollbar px-5 pb-24 relative pt-1">
-      
-      <!-- ======================================================== -->
-      <!-- SCREEN 1: CHECK-IN & MEALS                               -->
-      <!-- ======================================================== -->
-      <section id="screen-checkin" class="tab-screen hidden flex-col py-1">
-        <div class="text-center w-full">
-          <h1 id="greeting-text" class="text-[22px] font-bold tracking-tight leading-tight text-zinc-900">
-            Chào Lương Anh Văn,<br>Hôm nay bạn thế nào?
-          </h1>
-          
-          <!-- Date Selector -->
-          <div class="flex items-center justify-center gap-2 mt-1.5">
-            <span class="text-xs text-zinc-400">Ngày ghi nhận:</span>
-            <input type="date" id="checkin-date-input" onchange="onCheckinDateChange(this.value)" 
-                   class="text-xs font-bold text-zinc-800 bg-zinc-100 px-2.5 py-1 rounded-lg border border-zinc-200 outline-none cursor-pointer" />
+        <!-- Profile Identity Pill -->
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-10 h-10 rounded-2xl bg-zinc-950 text-white font-black text-sm flex items-center justify-center shadow-sm">
+            V
           </div>
-
-          <!-- Mode Pills -->
-          <div class="flex items-center justify-center gap-1 mt-2.5 bg-zinc-100 p-1 rounded-full w-max mx-auto border border-zinc-200/60">
-            <button onclick="setDialMode('weight')" id="pill-weight" class="dial-pill px-3 py-1 text-xs font-semibold rounded-full bg-black text-white transition-all shadow-sm">Cân nặng</button>
-            <button onclick="setDialMode('water')" id="pill-water" class="dial-pill px-3 py-1 text-xs font-semibold rounded-full text-zinc-600 hover:text-black transition-all">Nước lọc</button>
-            <button onclick="setDialMode('mood')" id="pill-mood" class="dial-pill px-3 py-1 text-xs font-semibold rounded-full text-zinc-600 hover:text-black transition-all">Năng lượng</button>
+          <div class="min-w-0">
+            <h1 class="text-sm font-extrabold text-zinc-950 tracking-tight truncate">Lương Anh Văn</h1>
+            <p class="text-[11px] font-semibold text-zinc-500 truncate">C++ Embedded &amp; Automotive</p>
           </div>
         </div>
 
-        <!-- Central Circular Dial / Slider -->
-        <div class="my-3 flex flex-col items-center select-none">
-          <div id="dial-target-badge" class="w-11 h-11 rounded-full bg-zinc-900 text-white flex flex-col items-center justify-center shadow-md mb-1 relative z-10">
-            <span class="text-[7.5px] font-semibold tracking-wider text-zinc-400 uppercase">MỤC TIÊU</span>
-            <span id="dial-target-label" class="text-xs font-extrabold">62 kg</span>
-          </div>
-
-          <div class="relative w-56 h-56 flex items-center justify-center">
-            <svg class="w-full h-full dial-svg" viewBox="0 0 240 240">
-              <circle cx="120" cy="120" r="95" stroke="#F1F1F4" stroke-width="22" fill="transparent" stroke-linecap="round" />
-              <circle id="dial-progress-arc" cx="120" cy="120" r="95" stroke="#121212" stroke-width="22" fill="transparent" 
-                      stroke-dasharray="596.9" stroke-dashoffset="280" stroke-linecap="round" class="transition-all duration-150" />
-            </svg>
-
-            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span id="dial-value" class="text-5xl font-extrabold tracking-tighter text-zinc-950">69.0</span>
-              <span id="dial-unit" class="text-xs font-semibold tracking-widest text-zinc-400 mt-0.5">KG</span>
-              <span id="dial-subtitle" class="text-[10.5px] font-medium text-emerald-600 mt-0.5">Xuất phát: 69.0 kg</span>
-            </div>
-
-            <div id="dial-knob" class="absolute w-6 h-6 bg-white rounded-full border-4 border-zinc-900 shadow-md transform -translate-x-1/2 -translate-y-1/2 pointer-events-none transition-transform" style="left: 215px; top: 120px;"></div>
-          </div>
-
-          <div class="flex items-center gap-5 mt-1">
-            <button onclick="adjustDialValue(-0.1)" class="w-9 h-9 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-800 text-lg font-bold transition-all active:scale-90">-</button>
-            <span class="text-[11px] font-medium text-zinc-400">Bấm +/- để chỉnh số đo</span>
-            <button onclick="adjustDialValue(0.1)" class="w-9 h-9 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-800 text-lg font-bold transition-all active:scale-90">+</button>
-          </div>
-        </div>
-
-        <!-- THỰC ĐƠN HÔM NAY -->
-        <div class="w-full bg-zinc-50 border border-zinc-200/70 rounded-3xl p-4 mt-1 mb-3">
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-1.5">
-              <span class="text-base">🥗</span>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-900">Thực đơn: <span id="meal-profile-owner" class="text-emerald-700">Lương Anh Văn</span></h3>
-            </div>
-            <button onclick="fillRecommendedMeal()" id="btn-fill-meal" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-zinc-900 text-white hover:bg-zinc-800 transition-all">
-              ⚡ Điền chuẩn 1.550 kcal
-            </button>
-          </div>
-
-          <div class="space-y-2.5 text-xs">
-            <div class="bg-white rounded-2xl p-2.5 border border-zinc-100 shadow-2xs">
-              <div class="flex items-center justify-between text-zinc-400 font-semibold mb-1 text-[11px]">
-                <span class="text-zinc-700 font-bold" id="label-breakfast">🌅 Bữa sáng (~350 kcal)</span>
-                <span class="text-[10px]">7:00 - 7:30</span>
-              </div>
-              <input type="text" id="meal-breakfast" placeholder="Món ăn sáng..." 
-                     class="w-full text-xs font-medium text-zinc-800 outline-none bg-transparent placeholder-zinc-300" />
-            </div>
-
-            <div class="bg-white rounded-2xl p-2.5 border border-zinc-100 shadow-2xs">
-              <div class="flex items-center justify-between text-zinc-400 font-semibold mb-1 text-[11px]">
-                <span class="text-zinc-700 font-bold" id="label-lunch">☀️ Bữa trưa (~550 kcal)</span>
-                <span class="text-[10px]">11:45 - 12:30</span>
-              </div>
-              <input type="text" id="meal-lunch" placeholder="Món ăn trưa..." 
-                     class="w-full text-xs font-medium text-zinc-800 outline-none bg-transparent placeholder-zinc-300" />
-            </div>
-
-            <div class="bg-white rounded-2xl p-2.5 border border-zinc-100 shadow-2xs">
-              <div class="flex items-center justify-between text-zinc-400 font-semibold mb-1 text-[11px]">
-                <span class="text-zinc-700 font-bold" id="label-snack">☕ Bữa phụ chiều (~150 kcal)</span>
-                <span class="text-[10px]">16:00 (Trước tập)</span>
-              </div>
-              <input type="text" id="meal-snack" placeholder="Món ăn nhẹ chiều..." 
-                     class="w-full text-xs font-medium text-zinc-800 outline-none bg-transparent placeholder-zinc-300" />
-            </div>
-
-            <div class="bg-white rounded-2xl p-2.5 border border-zinc-100 shadow-2xs">
-              <div class="flex items-center justify-between text-zinc-400 font-semibold mb-1 text-[11px]">
-                <span class="text-zinc-700 font-bold" id="label-dinner">🌙 Bữa tối (~450 kcal)</span>
-                <span class="text-[10px]">19:00 - 19:45</span>
-              </div>
-              <input type="text" id="meal-dinner" placeholder="Món ăn tối..." 
-                     class="w-full text-xs font-medium text-zinc-800 outline-none bg-transparent placeholder-zinc-300" />
-            </div>
-          </div>
-
-          <div class="flex items-center justify-between mt-3 pt-2 border-t border-zinc-200/60 text-[11px]">
-            <span class="text-zinc-400">Nguyên tắc cốt lõi:</span>
-            <span id="meal-rule-badge" class="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-md">Ít muối • Đủ đạm • Không rượu bia</span>
-          </div>
-        </div>
-
-        <!-- Save Button -->
-        <div class="w-full pt-1 pb-3">
-          <button onclick="saveTodayCheckin()" id="btn-save-checkin" class="w-full py-3.5 rounded-full bg-zinc-950 hover:bg-black active:scale-[0.98] text-white flex items-center justify-center gap-2 shadow-xl shadow-black/10 transition-all">
-            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-            </svg>
-            <span class="text-sm font-bold tracking-wide">Lưu ghi nhận & Thực đơn (Done)</span>
+        <!-- Sidebar Navigation -->
+        <nav class="space-y-1.5" aria-label="Main navigation">
+          <button onclick="switchTab('overview')" id="desk-nav-overview" class="desk-nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold bg-zinc-950 text-white shadow-sm transition-all">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+            <span>Tổng quan &amp; Lộ trình</span>
           </button>
-        </div>
-      </section>
 
-      <!-- ======================================================== -->
-      <!-- SCREEN 2: DYNAMIC ANALYTICS & GRAPH                      -->
-      <!-- ======================================================== -->
-      <section id="screen-analytics" class="tab-screen flex flex-col py-1">
-        <div class="flex justify-center mb-3">
-          <div class="bg-zinc-100 p-1 rounded-full flex items-center gap-1 border border-zinc-200/50">
-            <button onclick="setGraphTimeframe('weekly')" id="timeframe-weekly" class="px-5 py-1.5 text-xs font-bold rounded-full text-zinc-500 hover:text-black transition-all">Weekly</button>
-            <button onclick="setGraphTimeframe('monthly')" id="timeframe-monthly" class="px-5 py-1.5 text-xs font-bold rounded-full bg-black text-white shadow-sm transition-all">Monthly</button>
-          </div>
-        </div>
+          <button onclick="switchTab('knowledge')" id="desk-nav-knowledge" class="desk-nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-950 transition-all">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            <span>Kiến thức trực quan</span>
+            <span id="sidebar-topics-count" class="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-200/80 text-zinc-700">15</span>
+          </button>
 
-        <div class="flex items-center justify-between mb-2.5 px-1">
-          <div>
-            <h2 id="analytics-month-title" class="text-lg font-bold text-zinc-900 tracking-tight">Tháng 9, 2026</h2>
-            <p id="analytics-start-info" class="text-[11px] text-zinc-400">Bắt đầu: 15/09/2026</p>
-          </div>
-          <div class="flex items-center gap-1">
-            <button onclick="openLogEntryDrawer()" class="text-[11px] font-bold px-3 py-1 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-800 transition-all">
-              + Nhập cân
-            </button>
-          </div>
-        </div>
+          <button onclick="switchTab('interview')" id="desk-nav-interview" class="desk-nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-950 transition-all">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+            <span>Ngân hàng phỏng vấn</span>
+            <span id="sidebar-qa-count" class="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-200/80 text-zinc-700">25</span>
+          </button>
 
-        <!-- Dynamic Chart with Floating Tooltip -->
-        <div class="relative bg-zinc-50/80 border border-zinc-100 rounded-3xl p-4 pt-6 mb-4 overflow-hidden">
-          <div id="chart-tooltip-card" class="absolute z-20 bg-zinc-900 text-white rounded-2xl p-2.5 px-3.5 shadow-xl transition-all duration-200 transform -translate-x-1/2 pointer-events-none" style="left: 50%; top: 20px;">
-            <div class="text-center">
-              <div id="tooltip-date" class="text-[10px] text-zinc-400 font-medium tracking-wide">XUẤT PHÁT</div>
-              <div id="tooltip-val" class="text-base font-extrabold tracking-tight">69.0 <span class="text-[10px] font-normal text-zinc-400">KG</span></div>
-              <div id="tooltip-diff" class="text-[9px] text-emerald-400 font-semibold mt-0.5">Điểm khởi đầu</div>
-            </div>
-            <div class="w-2 h-2 bg-zinc-900 transform rotate-45 mx-auto -mb-3.5 mt-1"></div>
-          </div>
+          <button onclick="switchTab('practice')" id="desk-nav-practice" class="desk-nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-950 transition-all">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span>Flashcard &amp; Quiz</span>
+          </button>
 
-          <div class="w-full h-40 relative">
-            <svg id="dynamic-svg-chart" class="w-full h-full overflow-visible" viewBox="0 0 320 140">
-              <line x1="0" y1="20" x2="320" y2="20" stroke="#F1F1F4" stroke-width="1" />
-              <line x1="0" y1="60" x2="320" y2="60" stroke="#F1F1F4" stroke-width="1" />
-              <line x1="0" y1="100" x2="320" y2="100" stroke="#F1F1F4" stroke-width="1" />
-              <line id="svg-target-line" x1="0" y1="125" x2="320" y2="125" stroke="#A1A1AA" stroke-width="1.2" stroke-dasharray="3 3" />
-              <text id="svg-target-text" x="5" y="121" fill="#A1A1AA" font-size="8" font-weight="600">Mục tiêu: 62kg</text>
+          <button onclick="switchTab('cheatsheet')" id="desk-nav-cheatsheet" class="desk-nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-950 transition-all">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span>Bảng tra cứu nhanh</span>
+          </button>
+        </nav>
 
-              <path id="svg-chart-path" d="" fill="none" stroke="#18181B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-              <g id="svg-chart-points"></g>
-            </svg>
-          </div>
-
-          <div id="chart-x-labels" class="flex justify-between text-[10px] font-bold text-zinc-400 mt-2 px-1"></div>
-        </div>
-
-        <!-- 4 Metrics Grid -->
-        <div class="grid grid-cols-2 gap-2.5 mb-4">
-          <div class="bg-zinc-50 border border-zinc-100 rounded-3xl p-3.5 flex flex-col justify-between">
-            <span class="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">CÂN HIỆN TẠI</span>
-            <div class="my-1">
-              <span id="metric-current-weight" class="text-2xl font-black text-zinc-900">69.0</span>
-              <span class="text-xs font-semibold text-zinc-500 ml-0.5">kg</span>
-            </div>
-            <span id="metric-weight-diff" class="text-[10px] font-semibold text-emerald-600">Mục tiêu: 62.0 kg</span>
-          </div>
-
-          <div class="bg-zinc-50 border border-zinc-100 rounded-3xl p-3.5 flex flex-col justify-between">
-            <span class="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">THÂM HỤT/NGÀY</span>
-            <div class="my-1">
-              <span id="metric-deficit" class="text-2xl font-black text-zinc-900">-450</span>
-              <span class="text-xs font-semibold text-zinc-500 ml-0.5">kcal</span>
-            </div>
-            <span id="metric-calorie-sub" class="text-[10px] font-semibold text-zinc-500">Mục tiêu: 1.550 kcal</span>
-          </div>
-
-          <div class="bg-zinc-50 border border-zinc-100 rounded-3xl p-3.5 flex flex-col justify-between">
-            <span class="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">STREAK KỶ LUẬT</span>
-            <div class="my-1">
-              <span id="metric-streak" class="text-2xl font-black text-zinc-900">0</span>
-              <span class="text-xs font-semibold text-zinc-500 ml-0.5">ngày</span>
-            </div>
-            <span id="metric-streak-note" class="text-[10px] font-semibold text-zinc-500">Chưa bấm ghi nhận</span>
-          </div>
-
-          <div class="bg-zinc-50 border border-zinc-100 rounded-3xl p-3.5 flex flex-col justify-between">
-            <span class="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">TIẾN ĐỘ LỘ TRÌNH</span>
-            <div class="my-1">
-              <span id="metric-sessions" class="text-2xl font-black text-zinc-900">0<span id="metric-total-days-sub" class="text-zinc-400 text-base font-bold">/60</span></span>
-            </div>
-            <span id="metric-sessions-sub" class="text-[10px] font-semibold text-zinc-500">Chưa bắt đầu</span>
-          </div>
-        </div>
-
-        <!-- Arc Progress Gauge -->
-        <div class="bg-zinc-50 border border-zinc-100 rounded-3xl p-4 flex items-center justify-between">
-          <div>
-            <h3 id="gauge-title" class="text-xs font-bold text-zinc-900 uppercase tracking-wider">Tiến độ 69kg ➔ 62kg</h3>
-            <p class="text-[11px] text-zinc-500 mt-0.5">Tỷ lệ mỡ giảm được</p>
-            <div class="flex items-center gap-2 mt-2">
-              <span id="gauge-percent-label" class="text-xl font-extrabold text-zinc-900">0%</span>
-              <span id="gauge-status-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-700">Sẵn sàng xuất phát</span>
-            </div>
-          </div>
-          
-          <div class="relative w-20 h-16 flex items-end justify-center">
-            <svg class="w-20 h-20 -rotate-90" viewBox="0 0 100 100">
-              <circle cx="50" cy="50" r="40" stroke="#E4E4E7" stroke-width="7" fill="none" stroke-dasharray="251.2" stroke-dashoffset="125" />
-              <circle id="mini-arc-outer" cx="50" cy="50" r="40" stroke="#18181B" stroke-width="7" fill="none" stroke-dasharray="251.2" stroke-dashoffset="251.2" stroke-linecap="round" />
-              <circle cx="50" cy="50" r="28" stroke="#E4E4E7" stroke-width="7" fill="none" stroke-dasharray="175.9" stroke-dashoffset="88" />
-              <circle id="mini-arc-inner" cx="50" cy="50" r="28" stroke="#71717A" stroke-width="7" fill="none" stroke-dasharray="175.9" stroke-dashoffset="175.9" stroke-linecap="round" />
-            </svg>
-          </div>
-        </div>
-      </section>
-
-      <!-- ======================================================== -->
-      <!-- SCREEN 3: HABITS INSIGHTS                                -->
-      <!-- ======================================================== -->
-      <section id="screen-habits" class="tab-screen hidden flex-col py-1">
-        <div class="bg-zinc-50 border border-zinc-100 rounded-3xl p-4 mb-4 flex items-center justify-between">
-          <div>
-            <h2 class="text-xs font-bold text-zinc-900 uppercase tracking-wider">Chỉ số hôm nay</h2>
-            <p id="habits-subtitle" class="text-[11px] text-zinc-400 mt-0.5">3 nguyên tắc giảm mỡ</p>
-
-            <div class="mt-3 space-y-1.5 text-xs font-semibold">
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-zinc-900"></span>
-                <span id="label-macro-protein" class="text-zinc-600">Đạm ≥ 120g:</span>
-                <span id="stat-protein" class="text-zinc-950 font-bold ml-auto">80%</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-zinc-500"></span>
-                <span id="label-macro-water" class="text-zinc-600">Nước 2.8L:</span>
-                <span id="stat-water" class="text-zinc-950 font-bold ml-auto">75%</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-zinc-300"></span>
-                <span class="text-zinc-600">Vận động:</span>
-                <span id="stat-workout" class="text-zinc-950 font-bold ml-auto">60%</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="w-24 h-24 relative flex items-center justify-center">
-            <svg class="w-24 h-24 dial-svg" viewBox="0 0 120 120">
-              <circle cx="60" cy="60" r="50" stroke="#EEEEEE" stroke-width="7" fill="none" />
-              <circle id="ring-protein" cx="60" cy="60" r="50" stroke="#121212" stroke-width="7" fill="none" 
-                      stroke-dasharray="314.15" stroke-dashoffset="62" stroke-linecap="round" />
-              
-              <circle cx="60" cy="60" r="38" stroke="#EEEEEE" stroke-width="7" fill="none" />
-              <circle id="ring-water" cx="60" cy="60" r="38" stroke="#71717A" stroke-width="7" fill="none" 
-                      stroke-dasharray="238.76" stroke-dashoffset="60" stroke-linecap="round" />
-              
-              <circle cx="60" cy="60" r="26" stroke="#EEEEEE" stroke-width="7" fill="none" />
-              <circle id="ring-workout" cx="60" cy="60" r="26" stroke="#D4D4D8" stroke-width="7" fill="none" 
-                      stroke-dasharray="163.36" stroke-dashoffset="65" stroke-linecap="round" />
-            </svg>
-            <div id="ring-total-label" class="absolute text-xs font-extrabold text-zinc-900">72%</div>
-          </div>
-        </div>
-
-        <div class="flex items-center justify-between mb-2.5 px-1">
-          <h3 class="text-base font-bold text-zinc-900 tracking-tight">Habits insights</h3>
-          <span class="text-[11px] font-semibold text-zinc-400">Bấm để hoàn thành</span>
-        </div>
-
-        <div class="space-y-2.5">
-          <div onclick="toggleHabit('workout')" class="bg-zinc-50 border border-zinc-100 rounded-2xl p-3.5 hover:border-zinc-300 transition-all cursor-pointer">
-            <div class="flex items-center justify-between mb-1.5">
-              <div>
-                <h4 id="habit-workout-title" class="text-xs font-bold text-zinc-900">Tập luyện tại nhà (35-40 phút)</h4>
-                <span id="habit-workout-sub" class="text-[10px] text-zinc-400 font-medium">Hít đất, Plank, Squat theo lịch</span>
-              </div>
-              <span id="badge-workout" class="text-[11px] font-bold text-zinc-900 px-2 py-0.5 rounded-full bg-zinc-200">0%</span>
-            </div>
-            <div class="w-full h-2 bg-zinc-200 rounded-full overflow-hidden">
-              <div id="bar-workout" class="h-full bg-zinc-900 rounded-full transition-all duration-500" style="width: 0%;"></div>
-            </div>
-          </div>
-
-          <div onclick="toggleHabit('water')" class="bg-zinc-50 border border-zinc-100 rounded-2xl p-3.5 hover:border-zinc-300 transition-all cursor-pointer">
-            <div class="flex items-center justify-between mb-1.5">
-              <div>
-                <h4 id="habit-water-title" class="text-xs font-bold text-zinc-900">Uống 2.8L nước lọc (Tiêu sưng mặt)</h4>
-                <span class="text-[10px] text-zinc-400 font-medium">Đào thải natri, làm thon gọn cơ thể</span>
-              </div>
-              <span id="badge-water" class="text-[11px] font-bold text-zinc-900 px-2 py-0.5 rounded-full bg-zinc-200">2.1L / 2.8L</span>
-            </div>
-            <div class="w-full h-2 bg-zinc-200 rounded-full overflow-hidden">
-              <div id="bar-water" class="h-full bg-zinc-900 rounded-full transition-all duration-500" style="width: 75%;"></div>
-            </div>
-          </div>
-
-          <div onclick="toggleHabit('steps')" class="bg-zinc-50 border border-zinc-100 rounded-2xl p-3.5 hover:border-zinc-300 transition-all cursor-pointer">
-            <div class="flex items-center justify-between mb-1.5">
-              <div>
-                <h4 id="habit-steps-title" class="text-xs font-bold text-zinc-900">8.000 bước vận động</h4>
-                <span class="text-[10px] text-zinc-400 font-medium">Đứng dậy đi lại tiêu hao năng lượng NEAT</span>
-              </div>
-              <span id="badge-steps" class="text-[11px] font-bold text-zinc-900 px-2 py-0.5 rounded-full bg-zinc-200">0%</span>
-            </div>
-            <div class="w-full h-2 bg-zinc-200 rounded-full overflow-hidden">
-              <div id="bar-steps" class="h-full bg-zinc-900 rounded-full transition-all duration-500" style="width: 0%;"></div>
-            </div>
-          </div>
-
-          <div onclick="toggleHabit('sleep')" class="bg-zinc-50 border border-zinc-100 rounded-2xl p-3.5 hover:border-zinc-300 transition-all cursor-pointer">
-            <div class="flex items-center justify-between mb-1.5">
-              <div>
-                <h4 class="text-xs font-bold text-zinc-900">Ngủ trước 23:30 (Khóa mỡ thừa)</h4>
-                <span class="text-[10px] text-zinc-400 font-medium">Hạ cortisol, ngăn chặn tích mỡ bụng</span>
-              </div>
-              <span id="badge-sleep" class="text-[11px] font-bold text-zinc-500 px-2 py-0.5 rounded-full bg-zinc-200">Chờ tối</span>
-            </div>
-            <div class="w-full h-2 bg-zinc-200 rounded-full overflow-hidden">
-              <div id="bar-sleep" class="h-full bg-zinc-900 rounded-full transition-all duration-500" style="width: 30%;"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="mt-4 bg-zinc-50 border border-zinc-100 rounded-3xl p-4">
+        <!-- Sidebar Dark Readiness Card (Signature Element) -->
+        <div class="mt-6 bg-zinc-900 text-white rounded-3xl p-4 shadow-sm border border-zinc-800">
           <div class="flex items-center justify-between mb-2">
-            <h4 class="text-xs font-bold text-zinc-900 uppercase tracking-wider">Thực đơn đã lưu hôm nay</h4>
-            <button onclick="switchTab('checkin')" class="text-[10px] font-bold text-zinc-500 hover:text-black">Sửa thực đơn ➔</button>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">ĐỘ SẴN SÀNG PHỎNG VẤN</span>
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           </div>
-          <div id="habits-meals-summary" class="space-y-1.5 text-[11px] text-zinc-600"></div>
-        </div>
-      </section>
-
-      <!-- ======================================================== -->
-      <!-- SCREEN 4: WORKOUT PROGRAM & TIMER                        -->
-      <!-- ======================================================== -->
-      <section id="screen-plan" class="tab-screen hidden flex-col py-1">
-        <div class="mb-2.5">
-          <h2 id="plan-title" class="text-lg font-bold text-zinc-900 tracking-tight">Giáo án tập luyện tại nhà</h2>
-          <p id="plan-subtitle" class="text-xs text-zinc-400">Thiết kế cho Lương Anh Văn</p>
-        </div>
-
-        <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-2 mb-2.5">
-          <button onclick="selectWorkoutDay('t2')" id="day-t2" class="day-btn px-4 py-2 rounded-2xl bg-black text-white text-xs font-bold shrink-0 shadow-sm transition-all">T2: Buổi 1</button>
-          <button onclick="selectWorkoutDay('t3')" id="day-t3" class="day-btn px-4 py-2 rounded-2xl bg-zinc-100 text-zinc-600 text-xs font-bold shrink-0 transition-all">T3: Buổi 2</button>
-          <button onclick="selectWorkoutDay('t4')" id="day-t4" class="day-btn px-4 py-2 rounded-2xl bg-zinc-100 text-zinc-600 text-xs font-bold shrink-0 transition-all">T4: Phục hồi</button>
-          <button onclick="selectWorkoutDay('t5')" id="day-t5" class="day-btn px-4 py-2 rounded-2xl bg-zinc-100 text-zinc-600 text-xs font-bold shrink-0 transition-all">T5: Buổi 3</button>
-          <button onclick="selectWorkoutDay('t6')" id="day-t6" class="day-btn px-4 py-2 rounded-2xl bg-zinc-100 text-zinc-600 text-xs font-bold shrink-0 transition-all">T6: Đốt mỡ</button>
-          <button onclick="selectWorkoutDay('t7')" id="day-t7" class="day-btn px-4 py-2 rounded-2xl bg-zinc-100 text-zinc-600 text-xs font-bold shrink-0 transition-all">T7: Cuối tuần</button>
-          <button onclick="selectWorkoutDay('cn')" id="day-cn" class="day-btn px-4 py-2 rounded-2xl bg-zinc-100 text-zinc-600 text-xs font-bold shrink-0 transition-all">CN: Thư giãn</button>
-        </div>
-
-        <div class="bg-zinc-900 text-white rounded-3xl p-4 mb-3 shadow-lg relative overflow-hidden">
-          <div class="flex items-center justify-between">
-            <span class="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">BỘ ĐẾM HIỆP TẬP</span>
-            <span id="timer-phase" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-emerald-400 uppercase">Sẵn sàng</span>
+          <div class="flex items-baseline gap-2">
+            <span id="sidebar-readiness-pct" class="text-3xl font-black tracking-tight">0%</span>
+            <span class="text-[11px] font-semibold text-emerald-400">Senior Target</span>
           </div>
-
-          <div class="text-center my-2">
-            <div id="timer-display" class="text-5xl font-black tracking-tighter">00:45</div>
-            <p id="timer-current-exercise" class="text-xs text-zinc-400 mt-1">Bài 1: Hít đất (Push-ups)</p>
+          <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden mt-3">
+            <div id="sidebar-readiness-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width: 0%;"></div>
           </div>
-
-          <div class="flex items-center justify-center gap-3">
-            <button onclick="resetWorkoutTimer()" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-zinc-300 text-xs">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-            </button>
-            <button onclick="toggleWorkoutTimer()" id="timer-toggle-btn" class="px-6 py-2 rounded-full bg-white text-black text-xs font-bold hover:bg-zinc-200 transition-all flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-              <span id="timer-btn-text">Bắt đầu tập</span>
-            </button>
-          </div>
-        </div>
-
-        <div id="exercise-list" class="space-y-2 pb-2"></div>
-      </section>
-
-    </main>
-
-    <!-- FULLSCREEN EVALUATION & OVERVIEW MODAL -->
-    <div id="eval-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 hidden">
-      <div class="w-full max-w-[410px] max-h-[88vh] bg-white rounded-3xl p-5 shadow-2xl flex flex-col overflow-hidden">
-        
-        <!-- Header -->
-        <div class="flex items-center justify-between border-b border-zinc-100 pb-3 shrink-0">
-          <div class="flex items-center gap-2">
-            <span id="eval-modal-avatar" class="w-7 h-7 rounded-full bg-black text-white text-xs font-black flex items-center justify-center">V</span>
-            <div>
-              <h3 id="eval-modal-name" class="text-sm font-bold text-zinc-900">Lương Anh Văn</h3>
-              <p id="eval-modal-subtitle" class="text-[10px] text-zinc-400">Đánh giá thể trạng & Tổng quan kế hoạch</p>
-            </div>
-          </div>
-          <button onclick="closeEvaluationModal()" class="w-7 h-7 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-600 font-bold hover:bg-zinc-200 text-xs">✕</button>
-        </div>
-
-        <!-- Scrollable Body -->
-        <div class="flex-1 overflow-y-auto hide-scrollbar space-y-4 py-3 text-xs">
-          
-          <!-- 1. Metabolic Metrics Grid (6 Metrics) -->
-          <div>
-            <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-2">1. CHỈ SỐ CHUYỂN HÓA CƠ THỂ</span>
-            <div class="grid grid-cols-3 gap-2">
-              <div class="bg-zinc-50 border border-zinc-100 p-2.5 rounded-2xl text-center">
-                <span class="text-[9px] text-zinc-400 font-bold uppercase block">BMI Hiện tại</span>
-                <span id="eval-bmi-val" class="text-base font-black text-zinc-900">23.6</span>
-                <span id="eval-bmi-status" class="text-[9px] font-bold text-amber-600 block mt-0.5">Cận thừa cân</span>
-              </div>
-              <div class="bg-zinc-50 border border-zinc-100 p-2.5 rounded-2xl text-center">
-                <span class="text-[9px] text-zinc-400 font-bold uppercase block">BMR (Cơ bản)</span>
-                <span id="eval-bmr-val" class="text-base font-black text-zinc-900">1.630</span>
-                <span class="text-[9px] font-semibold text-zinc-400 block mt-0.5">kcal/ngày</span>
-              </div>
-              <div class="bg-zinc-50 border border-zinc-100 p-2.5 rounded-2xl text-center">
-                <span class="text-[9px] text-zinc-400 font-bold uppercase block">TDEE (Tiêu hao)</span>
-                <span id="eval-tdee-val" class="text-base font-black text-zinc-900">1.980</span>
-                <span class="text-[9px] font-semibold text-zinc-400 block mt-0.5">kcal/ngày</span>
-              </div>
-              <div class="bg-zinc-50 border border-zinc-100 p-2.5 rounded-2xl text-center">
-                <span class="text-[9px] text-zinc-400 font-bold uppercase block">Mục tiêu Calo</span>
-                <span id="eval-target-cal" class="text-base font-black text-emerald-600">1.550</span>
-                <span id="eval-cal-diff" class="text-[9px] font-bold text-emerald-600 block mt-0.5">Thâm hụt -430</span>
-              </div>
-              <div class="bg-zinc-50 border border-zinc-100 p-2.5 rounded-2xl text-center">
-                <span class="text-[9px] text-zinc-400 font-bold uppercase block">Mục tiêu Nước</span>
-                <span id="eval-water-val" class="text-base font-black text-blue-600">2.8L</span>
-                <span id="eval-water-sub" class="text-[9px] font-semibold text-blue-500 block mt-0.5">Tiêu phù nề</span>
-              </div>
-              <div class="bg-zinc-50 border border-zinc-100 p-2.5 rounded-2xl text-center">
-                <span class="text-[9px] text-zinc-400 font-bold uppercase block">Mục tiêu Giảm</span>
-                <span id="eval-weight-goal" class="text-base font-black text-zinc-900">-7.0 kg</span>
-                <span id="eval-days-goal" class="text-[9px] font-bold text-zinc-600 block mt-0.5">Trong 60 ngày</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 2. Diagnosis & Body Analysis -->
-          <div class="bg-zinc-50 border border-zinc-100 rounded-2xl p-3.5">
-            <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">2. ĐÁNH GIÁ THỂ TRẠNG & NGUYÊN NHÂN TÍCH MỠ THEO CHIỀU CAO</span>
-            <div id="eval-diagnosis-content" class="text-[11px] text-zinc-700 space-y-1.5 leading-relaxed"></div>
-          </div>
-
-          <!-- 3. Roadmap Strategy (3 Phases) -->
-          <div>
-            <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">3. CHIẾN LƯỢC LỘ TRÌNH CHI TIẾT</span>
-            <div id="eval-phases-container" class="space-y-2"></div>
-          </div>
-
-          <!-- 4. Golden Rules -->
-          <div class="bg-emerald-50/70 border border-emerald-100 rounded-2xl p-3">
-            <span class="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block mb-1.5">4. NGUYÊN TẮC VÀNG BẮT BUỘC ĐỂ ĐẠT MỤC TIÊU</span>
-            <ul id="eval-rules-list" class="text-[10.5px] text-emerald-900 space-y-1 pl-4 list-disc"></ul>
-          </div>
-
-        </div>
-
-        <!-- Footer Button -->
-        <div class="pt-3 border-t border-zinc-100 shrink-0">
-          <button onclick="closeEvaluationModal()" class="w-full py-3 rounded-2xl bg-zinc-900 text-white text-xs font-bold hover:bg-black transition-all">
-            Đã hiểu & Bắt đầu theo dõi lộ trình ✓
-          </button>
-        </div>
-
-      </div>
-    </div>
-
-    <!-- SETTINGS MODAL -->
-    <div id="settings-modal" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 hidden">
-      <div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-4">
-        <div class="flex items-center justify-between border-b border-zinc-100 pb-3">
-          <div>
-            <h3 class="text-sm font-bold text-zinc-900">Thiết lập lộ trình: <span id="settings-profile-name">Văn</span></h3>
-            <p class="text-[11px] text-zinc-400">Chiều cao, ngày bắt đầu, cân nặng & thời gian</p>
-          </div>
-          <button onclick="closeSettingsModal()" class="w-7 h-7 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-600 font-bold hover:bg-zinc-200">✕</button>
-        </div>
-
-        <div class="space-y-3 text-xs">
-          <div>
-            <label class="font-bold text-zinc-700 block mb-1">Ngày bắt đầu chiến dịch:</label>
-            <div class="grid grid-cols-2 gap-2 mb-2">
-              <button onclick="setQuickStartDate('tomorrow')" class="py-2 px-3 rounded-xl border border-zinc-200 text-xs font-semibold hover:bg-zinc-50 active:bg-zinc-100">
-                ✨ Ngày mai
-              </button>
-              <button onclick="setQuickStartDate('today')" class="py-2 px-3 rounded-xl border border-zinc-200 text-xs font-semibold hover:bg-zinc-50 active:bg-zinc-100">
-                Hôm nay
-              </button>
-            </div>
-            <input type="date" id="config-start-date" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl p-2.5 font-bold text-zinc-800" />
-          </div>
-
-          <div class="grid grid-cols-3 gap-2">
-            <div>
-              <label class="font-bold text-zinc-700 block mb-1">Chiều cao (cm):</label>
-              <input type="number" id="config-height" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl p-2.5 font-bold text-zinc-800" />
-            </div>
-            <div>
-              <label class="font-bold text-zinc-700 block mb-1">Bắt đầu (kg):</label>
-              <input type="number" step="0.1" id="config-start-weight" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl p-2.5 font-bold text-zinc-800" />
-            </div>
-            <div>
-              <label class="font-bold text-zinc-700 block mb-1">Mục tiêu (kg):</label>
-              <input type="number" step="0.1" id="config-target-weight" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl p-2.5 font-bold text-zinc-800" />
-            </div>
-          </div>
-
-          <div>
-            <label class="font-bold text-zinc-700 block mb-1">Thời gian cam kết (ngày):</label>
-            <input type="number" id="config-total-days" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl p-2.5 font-bold text-zinc-800" />
-          </div>
-        </div>
-
-        <div class="pt-2 border-t border-zinc-100 flex flex-col gap-2">
-          <button onclick="saveSettings()" class="w-full py-3 rounded-xl bg-zinc-900 text-white text-xs font-bold hover:bg-black transition-all">
-            Lưu lộ trình
-          </button>
-          <button onclick="loadSampleDemoData()" class="w-full py-2.5 rounded-xl bg-zinc-100 text-zinc-700 text-xs font-semibold hover:bg-zinc-200 transition-all">
-            📊 Nạp dữ liệu mẫu 7 ngày
-          </button>
-          <button onclick="resetToCleanSlate()" class="w-full py-2 text-[11px] text-rose-500 font-semibold hover:underline">
-            Xóa hết nhật ký của profile này
-          </button>
+          <p id="sidebar-streak-text" class="text-[10.5px] text-zinc-400 mt-2.5">🔥 Chuỗi ôn tập: 1 ngày</p>
         </div>
       </div>
-    </div>
 
-    <!-- QUICK LOG MODAL -->
-    <div id="log-modal" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 hidden">
-      <div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-4">
-        <div class="flex items-center justify-between border-b border-zinc-100 pb-3">
-          <h3 class="text-sm font-bold text-zinc-900">Ghi nhận cân nặng theo ngày</h3>
-          <button onclick="closeLogModal()" class="w-7 h-7 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-600 font-bold hover:bg-zinc-200">✕</button>
+      <!-- Sidebar Footer Utilities -->
+      <div class="pt-4 border-t border-zinc-200/70 space-y-2">
+        <div class="flex items-center justify-between text-[10.5px] text-zinc-400 px-1">
+          <span>Tìm kiếm nhanh</span>
+          <kbd class="px-1.5 py-0.5 bg-white border border-zinc-200 rounded-md font-mono text-[10px] text-zinc-600">/</kbd>
         </div>
-        <div class="space-y-3 text-xs">
-          <div>
-            <label class="font-bold text-zinc-700 block mb-1">Chọn ngày:</label>
-            <input type="date" id="modal-log-date" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl p-2.5 font-bold text-zinc-800" />
-          </div>
-          <div>
-            <label class="font-bold text-zinc-700 block mb-1">Số cân nặng (kg):</label>
-            <input type="number" step="0.1" id="modal-log-weight" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl p-2.5 font-bold text-zinc-800" />
-          </div>
-        </div>
-        <button onclick="submitModalLog()" class="w-full py-3 rounded-xl bg-zinc-900 text-white text-xs font-bold hover:bg-black transition-all">
-          Lưu cân nặng vào biểu đồ
+        <button onclick="openSettingsModal()" class="w-full py-2 px-3 rounded-xl bg-white border border-zinc-200/80 hover:bg-zinc-100 text-[11px] font-bold text-zinc-700 transition-all flex items-center justify-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Quản lý tiến độ</span>
         </button>
       </div>
+    </aside>
+
+    <!-- ================================================================== -->
+    <!-- MAIN WORKSPACE AREA (Mobile + Desktop)                             -->
+    <!-- ================================================================== -->
+    <div class="flex-1 flex flex-col min-w-0 h-screen lg:h-full relative">
+
+      <!-- TOP BAR -->
+      <header class="pt-3 px-4 lg:px-7 pb-3 flex items-center justify-between gap-3 z-20 shrink-0 border-b border-zinc-100 bg-white/95 backdrop-blur-md">
+        <!-- Mobile Brand Badge -->
+        <div class="flex items-center gap-2.5 lg:hidden min-w-0">
+          <div class="w-8 h-8 rounded-full bg-zinc-950 text-white text-xs font-black flex items-center justify-center shrink-0">V</div>
+          <div class="min-w-0">
+            <h2 class="text-xs font-extrabold text-zinc-950 truncate">Lương Anh Văn</h2>
+            <p class="text-[10px] font-semibold text-zinc-400 truncate">C++ Embedded &amp; Automotive</p>
+          </div>
+        </div>
+
+        <!-- Desktop Global Search Bar -->
+        <div class="hidden lg:flex items-center flex-1 max-w-md bg-zinc-100/90 border border-zinc-200/70 rounded-full px-3.5 py-1.5 gap-2 focus-within:bg-white focus-within:ring-2 focus-within:ring-zinc-900/10 transition-all">
+          <svg class="w-4 h-4 text-zinc-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input id="global-search-input" type="text" oninput="onGlobalSearch(this.value)" placeholder="Tìm nhanh: vtable, PREEMPT_RT, CAN-FD, SOME/IP, UDS, epoll..." class="w-full bg-transparent text-xs font-medium text-zinc-800 outline-none placeholder-zinc-400" />
+          <button id="clear-search-btn" onclick="clearGlobalSearch()" class="hidden text-zinc-400 hover:text-zinc-900 text-xs font-bold">✕</button>
+        </div>
+
+        <!-- Right Controls: Domain Filter Pill / Status -->
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Mobile Search Toggle -->
+          <button onclick="toggleMobileSearch()" class="lg:hidden w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-700" title="Tìm kiếm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </button>
+
+          <button onclick="startQuickReview()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-950 hover:bg-black text-white text-[11px] font-bold shadow-sm transition-all active:scale-95">
+            <span>⚡ Ôn nhanh 5 phút</span>
+          </button>
+
+          <button onclick="openSettingsModal()" class="lg:hidden w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-700" title="Cài đặt">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- MOBILE EXPANDABLE SEARCH BAR -->
+      <div id="mobile-search-bar" class="hidden lg:hidden px-4 py-2 bg-white border-b border-zinc-100 shrink-0">
+        <div class="flex items-center bg-zinc-100 rounded-full px-3.5 py-2 gap-2">
+          <svg class="w-4 h-4 text-zinc-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input id="mobile-search-input" type="text" oninput="onGlobalSearch(this.value)" placeholder="Tìm kiến thức, câu hỏi phỏng vấn..." class="w-full bg-transparent text-xs font-medium text-zinc-800 outline-none" />
+          <button onclick="clearGlobalSearch(); toggleMobileSearch();" class="text-xs font-bold text-zinc-500">✕</button>
+        </div>
+      </div>
+
+      <!-- SCROLLABLE MAIN CONTENT -->
+      <main id="main-scroll-container" class="flex-1 overflow-y-auto px-4 lg:px-7 pt-4 pb-24 lg:pb-8">
+
+        <!-- ============================================================== -->
+        <!-- TAB 1: OVERVIEW DASHBOARD                                      -->
+        <!-- ============================================================== -->
+        <section id="screen-overview" class="tab-screen space-y-5 max-w-5xl mx-auto">
+          <!-- Top Dark Hero Summary Card (Signature Style from Original Site) -->
+          <div class="bg-zinc-900 text-white rounded-3xl p-5 lg:p-6 shadow-sm border border-zinc-800 flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div class="space-y-2 max-w-xl">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 uppercase tracking-wider">Senior / Expert Track</span>
+                <span id="hero-streak-pill" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-zinc-200">🔥 Streak: 1 ngày</span>
+              </div>
+              <h2 class="text-xl lg:text-2xl font-extrabold tracking-tight leading-snug">
+                Hệ thống tri thức C++ Embedded Linux &amp; Automotive
+              </h2>
+              <p class="text-xs lg:text-sm text-zinc-400 leading-relaxed">
+                Tổng hợp sơ đồ kiến trúc trực quan, bẫy phỏng vấn thực chiến (Modern C++, Kernel/PREEMPT_RT, Yocto, CAN-FD, AUTOSAR, SOME/IP, UDS, ISO 26262) giúp bạn ôn tập và làm chủ kiến thức trong tích tắc.
+              </p>
+              <div class="flex items-center gap-2.5 pt-2 flex-wrap">
+                <button onclick="switchTab('knowledge')" class="px-4 py-2 rounded-full bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-bold transition-all">
+                  Xem sơ đồ kiến thức ➔
+                </button>
+                <button onclick="switchTab('interview')" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all">
+                  Ôn câu hỏi phỏng vấn
+                </button>
+              </div>
+            </div>
+
+            <!-- Concentric Progress Rings (Signature SVG Widget) -->
+            <div class="flex items-center gap-4 bg-zinc-800/60 border border-zinc-700/60 rounded-3xl p-4 shrink-0 self-start md:self-center">
+              <div class="w-24 h-24 relative flex items-center justify-center shrink-0">
+                <svg class="w-24 h-24 dial-svg" viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="50" stroke="#27272A" stroke-width="7" fill="none" />
+                  <circle id="ring-cpp" cx="60" cy="60" r="50" stroke="#FFFFFF" stroke-width="7" fill="none" stroke-dasharray="314.15" stroke-dashoffset="314.15" stroke-linecap="round" class="transition-all duration-500" />
+                  <circle cx="60" cy="60" r="38" stroke="#27272A" stroke-width="7" fill="none" />
+                  <circle id="ring-linux" cx="60" cy="60" r="38" stroke="#34D399" stroke-width="7" fill="none" stroke-dasharray="238.76" stroke-dashoffset="238.76" stroke-linecap="round" class="transition-all duration-500" />
+                  <circle cx="60" cy="60" r="26" stroke="#27272A" stroke-width="7" fill="none" />
+                  <circle id="ring-auto" cx="60" cy="60" r="26" stroke="#60A5FA" stroke-width="7" fill="none" stroke-dasharray="163.36" stroke-dashoffset="163.36" stroke-linecap="round" class="transition-all duration-500" />
+                </svg>
+                <div id="hero-ring-pct" class="absolute text-sm font-black text-white">0%</div>
+              </div>
+              <div class="space-y-1.5 text-[11px] font-semibold min-w-[118px]">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-white shrink-0"></span>
+                  <span class="text-zinc-300">Modern C++</span>
+                  <span id="stat-ring-cpp" class="ml-auto font-bold text-white">0%</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+                  <span class="text-zinc-300">Emb. Linux</span>
+                  <span id="stat-ring-linux" class="ml-auto font-bold text-white">0%</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-blue-400 shrink-0"></span>
+                  <span class="text-zinc-300">Automotive</span>
+                  <span id="stat-ring-auto" class="ml-auto font-bold text-white">0%</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+                  <span class="text-zinc-300">System/IPC</span>
+                  <span id="stat-ring-sys" class="ml-auto font-bold text-white">0%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Key Metrics Grid (Exact Original Card Language) -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-zinc-50 border border-zinc-100 rounded-3xl p-4 flex flex-col justify-between">
+              <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">CHUYÊN ĐỀ ĐÃ NẮM</span>
+              <div class="my-1.5">
+                <span id="metric-topics-done" class="text-2xl lg:text-3xl font-black text-zinc-900">0</span>
+                <span id="metric-topics-total" class="text-sm font-bold text-zinc-400">/15</span>
+              </div>
+              <span class="text-[11px] font-semibold text-emerald-600">Có sơ đồ SVG trực quan</span>
+            </div>
+
+            <div class="bg-zinc-50 border border-zinc-100 rounded-3xl p-4 flex flex-col justify-between">
+              <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">CÂU HỎI ĐÃ THUỘC</span>
+              <div class="my-1.5">
+                <span id="metric-qa-done" class="text-2xl lg:text-3xl font-black text-zinc-900">0</span>
+                <span id="metric-qa-total" class="text-sm font-bold text-zinc-400">/25</span>
+              </div>
+              <span class="text-[11px] font-semibold text-zinc-500">Kèm câu hỏi xoáy Senior</span>
+            </div>
+
+            <div class="bg-zinc-50 border border-zinc-100 rounded-3xl p-4 flex flex-col justify-between">
+              <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">CẦN ÔN LẠI ⭐</span>
+              <div class="my-1.5">
+                <span id="metric-bookmarked" class="text-2xl lg:text-3xl font-black text-amber-600">0</span>
+                <span class="text-xs font-bold text-zinc-400 ml-0.5">mục</span>
+              </div>
+              <button onclick="filterInterviewStatus('bookmarked'); switchTab('interview');" class="text-left text-[11px] font-bold text-zinc-700 hover:text-black">Mở danh sách đánh dấu ➔</button>
+            </div>
+
+            <div class="bg-zinc-50 border border-zinc-100 rounded-3xl p-4 flex flex-col justify-between">
+              <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">ĐIỂM QUIZ CAO NHẤT</span>
+              <div class="my-1.5">
+                <span id="metric-best-quiz" class="text-2xl lg:text-3xl font-black text-zinc-900">—</span>
+              </div>
+              <button onclick="switchTab('practice'); setPracticeMode('quiz');" class="text-left text-[11px] font-bold text-emerald-700 hover:underline">Làm bài test 10 câu ➔</button>
+            </div>
+          </div>
+
+          <!-- 4 Domain Pillars Roadmap -->
+          <div>
+            <div class="flex items-center justify-between mb-3 px-1">
+              <h3 class="text-base font-extrabold text-zinc-900 tracking-tight">4 Trụ cột chuyên gia (Mastery Pillars)</h3>
+              <span class="text-[11px] font-semibold text-zinc-400">Bấm để học ngay</span>
+            </div>
+            <div id="overview-pillars-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          </div>
+
+          <!-- Quick Review / Bookmarked Section -->
+          <div class="bg-zinc-50 border border-zinc-100 rounded-3xl p-4 lg:p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-zinc-900">Gợi ý ôn tập ngay hôm nay</h3>
+                <p class="text-[11px] text-zinc-400 mt-0.5">Các chủ đề chưa đánh dấu hoàn thành &amp; câu hỏi bạn đánh dấu ⭐</p>
+              </div>
+              <button onclick="switchTab('practice')" class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-zinc-900 text-white hover:bg-black transition-all">
+                Bắt đầu Flashcards
+              </button>
+            </div>
+            <div id="overview-recommended-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+          </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- TAB 2: VISUAL KNOWLEDGE HUB                                    -->
+        <!-- ============================================================== -->
+        <section id="screen-knowledge" class="tab-screen hidden space-y-4 max-w-6xl mx-auto">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-extrabold text-zinc-950 tracking-tight">Kiến thức trực quan chuyên sâu</h2>
+              <p class="text-xs text-zinc-500 mt-0.5">Mỗi chuyên đề gồm Sơ đồ SVG, Code thực chiến, Bẫy phỏng vấn &amp; Ghi chú cá nhân</p>
+            </div>
+            <!-- Domain Segmented Pills -->
+            <div class="flex items-center gap-1 bg-zinc-100 p-1 rounded-full border border-zinc-200/60 overflow-x-auto hide-scrollbar shrink-0">
+              <button onclick="setTopicDomain('all')" data-domain="all" class="topic-domain-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-zinc-950 text-white shadow-sm shrink-0 transition-all">Tất cả</button>
+              <button onclick="setTopicDomain('cpp')" data-domain="cpp" class="topic-domain-pill px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:text-black shrink-0 transition-all">Modern C++</button>
+              <button onclick="setTopicDomain('linux')" data-domain="linux" class="topic-domain-pill px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:text-black shrink-0 transition-all">Embedded Linux</button>
+              <button onclick="setTopicDomain('automotive')" data-domain="automotive" class="topic-domain-pill px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:text-black shrink-0 transition-all">Automotive</button>
+              <button onclick="setTopicDomain('systems')" data-domain="systems" class="topic-domain-pill px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:text-black shrink-0 transition-all">System &amp; Debug</button>
+            </div>
+          </div>
+
+          <div id="topics-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- TAB 3: INTERVIEW Q&A BANK                                      -->
+        <!-- ============================================================== -->
+        <section id="screen-interview" class="tab-screen hidden space-y-4 max-w-5xl mx-auto">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-extrabold text-zinc-950 tracking-tight">Ngân hàng câu hỏi phỏng vấn Senior</h2>
+              <p class="text-xs text-zinc-500 mt-0.5">Trả lời ngắn gọn đúng trọng tâm + từ khóa ghi điểm + câu hỏi xoáy thường gặp</p>
+            </div>
+            <!-- Status Filter Pills -->
+            <div class="flex items-center gap-1 bg-zinc-100 p-1 rounded-full border border-zinc-200/60 overflow-x-auto hide-scrollbar shrink-0">
+              <button onclick="filterInterviewStatus('all')" data-status="all" class="qa-status-pill px-3 py-1.5 rounded-full text-xs font-bold bg-zinc-950 text-white shadow-sm shrink-0">Tất cả</button>
+              <button onclick="filterInterviewStatus('unmastered')" data-status="unmastered" class="qa-status-pill px-3 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:text-black shrink-0">Chưa thuộc</button>
+              <button onclick="filterInterviewStatus('bookmarked')" data-status="bookmarked" class="qa-status-pill px-3 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:text-black shrink-0">Đánh dấu ⭐</button>
+              <button onclick="filterInterviewStatus('mastered')" data-status="mastered" class="qa-status-pill px-3 py-1.5 rounded-full text-xs font-bold text-zinc-600 hover:text-black shrink-0">Đã thuộc ✓</button>
+            </div>
+          </div>
+
+          <!-- Domain Filter Chips -->
+          <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1">
+            <button onclick="setQaDomain('all')" data-qa-domain="all" class="qa-domain-chip px-3.5 py-1.5 rounded-2xl text-xs font-bold bg-zinc-900 text-white shrink-0">Tất cả lĩnh vực</button>
+            <button onclick="setQaDomain('cpp')" data-qa-domain="cpp" class="qa-domain-chip px-3.5 py-1.5 rounded-2xl text-xs font-bold bg-zinc-100 text-zinc-600 hover:bg-zinc-200 shrink-0">Modern C++</button>
+            <button onclick="setQaDomain('linux')" data-qa-domain="linux" class="qa-domain-chip px-3.5 py-1.5 rounded-2xl text-xs font-bold bg-zinc-100 text-zinc-600 hover:bg-zinc-200 shrink-0">Embedded Linux</button>
+            <button onclick="setQaDomain('automotive')" data-qa-domain="automotive" class="qa-domain-chip px-3.5 py-1.5 rounded-2xl text-xs font-bold bg-zinc-100 text-zinc-600 hover:bg-zinc-200 shrink-0">Automotive</button>
+            <button onclick="setQaDomain('systems')" data-qa-domain="systems" class="qa-domain-chip px-3.5 py-1.5 rounded-2xl text-xs font-bold bg-zinc-100 text-zinc-600 hover:bg-zinc-200 shrink-0">System &amp; Debug</button>
+          </div>
+
+          <div id="qa-list" class="space-y-3"></div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- TAB 4: PRACTICE (FLASHCARDS & TIMED QUIZ)                      -->
+        <!-- ============================================================== -->
+        <section id="screen-practice" class="tab-screen hidden space-y-5 max-w-3xl mx-auto">
+          <div class="flex flex-col items-center text-center">
+            <div class="bg-zinc-100 p-1 rounded-full flex items-center gap-1 border border-zinc-200/60 mb-3">
+              <button onclick="setPracticeMode('flashcard')" id="btn-mode-flashcard" class="px-5 py-1.5 text-xs font-bold rounded-full bg-zinc-950 text-white shadow-sm transition-all">Flashcards ôn nhanh</button>
+              <button onclick="setPracticeMode('quiz')" id="btn-mode-quiz" class="px-5 py-1.5 text-xs font-bold rounded-full text-zinc-600 hover:text-black transition-all">Trắc nghiệm thực chiến</button>
+            </div>
+          </div>
+
+          <!-- FLASHCARD SUB-VIEW -->
+          <div id="practice-flashcard-view" class="space-y-4">
+            <div class="flex items-center justify-between text-xs px-1">
+              <span id="fc-counter" class="font-bold text-zinc-500">Thẻ 1 / 25</span>
+              <div class="flex items-center gap-2">
+                <select id="fc-domain-select" onchange="initFlashcards()" class="bg-zinc-100 border border-zinc-200 rounded-full px-3 py-1 text-xs font-bold text-zinc-800 outline-none">
+                  <option value="all">Tất cả lĩnh vực</option>
+                  <option value="cpp">Modern C++</option>
+                  <option value="linux">Embedded Linux</option>
+                  <option value="automotive">Automotive</option>
+                  <option value="systems">System &amp; Debug</option>
+                  <option value="unmastered">Chỉ câu chưa thuộc</option>
+                </select>
+                <button onclick="shuffleFlashcards()" class="px-3 py-1 rounded-full bg-zinc-100 hover:bg-zinc-200 text-xs font-bold text-zinc-800">🔀 Xáo trộn</button>
+              </div>
+            </div>
+
+            <!-- Interactive Flashcard -->
+            <div id="flashcard-box" onclick="flipFlashcard()" class="flashcard-inner cursor-pointer bg-zinc-50 hover:bg-white border border-zinc-200/80 rounded-[32px] p-6 lg:p-8 min-h-[300px] flex flex-col justify-between shadow-sm transition-all">
+              <div class="flex items-center justify-between gap-2">
+                <span id="fc-domain-badge" class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-zinc-900 text-white">Modern C++</span>
+                <span id="fc-side-indicator" class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">CÂU HỎI • BẤM HOẶC SPACE ĐỂ LẬT</span>
+              </div>
+
+              <div id="fc-front-content" class="my-6">
+                <h3 id="fc-question-text" class="text-lg lg:text-xl font-extrabold text-zinc-950 leading-snug"></h3>
+              </div>
+
+              <div id="fc-back-content" class="hidden my-4 space-y-3">
+                <div id="fc-answer-bullets" class="rich-text text-xs lg:text-sm text-zinc-700 space-y-2 leading-relaxed"></div>
+                <div id="fc-keywords" class="flex flex-wrap gap-1.5 pt-2"></div>
+                <div id="fc-followup" class="bg-amber-50 border border-amber-200/70 rounded-2xl p-3 text-xs text-amber-900"></div>
+              </div>
+
+              <div class="flex items-center justify-between pt-3 border-t border-zinc-200/60 text-[11px] text-zinc-400">
+                <span>Phím tắt: <kbd class="font-mono bg-zinc-200/70 px-1.5 py-0.5 rounded text-zinc-700">Space</kbd> lật thẻ</span>
+                <span id="fc-status-text" class="font-bold"></span>
+              </div>
+            </div>
+
+            <!-- Flashcard Controls -->
+            <div class="grid grid-cols-3 gap-2.5">
+              <button onclick="prevFlashcard()" class="py-3 rounded-2xl bg-zinc-100 hover:bg-zinc-200 text-xs font-bold text-zinc-800 transition-all">← Thẻ trước</button>
+              <button onclick="markFlashcard(false)" class="py-3 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-bold text-amber-800 transition-all">⭐ Cần ôn lại</button>
+              <button onclick="markFlashcard(true)" class="py-3 rounded-2xl bg-zinc-950 hover:bg-black text-xs font-bold text-white shadow-md transition-all">✓ Đã nhớ (Tiếp)</button>
+            </div>
+          </div>
+
+          <!-- QUIZ SUB-VIEW -->
+          <div id="practice-quiz-view" class="hidden space-y-4">
+            <div id="quiz-container" class="bg-zinc-50 border border-zinc-200/70 rounded-[32px] p-5 lg:p-7 space-y-5"></div>
+          </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- TAB 5: CHEAT SHEETS                                            -->
+        <!-- ============================================================== -->
+        <section id="screen-cheatsheet" class="tab-screen hidden space-y-5 max-w-6xl mx-auto">
+          <div>
+            <h2 class="text-xl font-extrabold text-zinc-950 tracking-tight">Bảng tra cứu nhanh (Pre-Interview Cheat Sheets)</h2>
+            <p class="text-xs text-zinc-500 mt-0.5">Đọc lướt trong 3 phút trước giờ vào phỏng vấn để kích hoạt toàn bộ trí nhớ kỹ thuật</p>
+          </div>
+          <div id="cheatsheets-container" class="space-y-4"></div>
+        </section>
+
+      </main>
+
+      <!-- ================================================================ -->
+      <!-- MOBILE BOTTOM NAVIGATION (Hidden on Desktop >= lg)               -->
+      <!-- ================================================================ -->
+      <nav class="lg:hidden fixed bottom-0 left-0 right-0 h-16 bg-white/95 backdrop-blur-md border-t border-zinc-100 flex items-center justify-around px-2 z-30">
+        <button onclick="switchTab('overview')" id="mob-nav-overview" class="mob-nav-item flex flex-col items-center gap-0.5 text-zinc-950 transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+          <span class="text-[10px] font-bold">Tổng quan</span>
+        </button>
+
+        <button onclick="switchTab('knowledge')" id="mob-nav-knowledge" class="mob-nav-item flex flex-col items-center gap-0.5 text-zinc-400 transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          <span class="text-[10px] font-semibold">Kiến thức</span>
+        </button>
+
+        <button onclick="switchTab('interview')" id="mob-nav-interview" class="mob-nav-item flex flex-col items-center gap-0.5 text-zinc-400 transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+          <span class="text-[10px] font-semibold">Phỏng vấn</span>
+        </button>
+
+        <button onclick="switchTab('practice')" id="mob-nav-practice" class="mob-nav-item flex flex-col items-center gap-0.5 text-zinc-400 transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span class="text-[10px] font-semibold">Ôn nhanh</span>
+        </button>
+
+        <button onclick="switchTab('cheatsheet')" id="mob-nav-cheatsheet" class="mob-nav-item flex flex-col items-center gap-0.5 text-zinc-400 transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span class="text-[10px] font-semibold">Tra cứu</span>
+        </button>
+      </nav>
     </div>
-
-    <!-- BOTTOM NAV -->
-    <nav class="absolute bottom-0 left-0 right-0 h-20 bg-white/95 backdrop-blur-md border-t border-zinc-100 flex items-center justify-around px-4 z-30">
-      <button onclick="switchTab('checkin')" id="nav-checkin" class="nav-item flex flex-col items-center gap-1 text-zinc-400 hover:text-zinc-900 transition-all">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="9" stroke-width="2" />
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 7v5l3 3" />
-        </svg>
-        <span class="text-[10px] font-semibold">Ghi nhận</span>
-      </button>
-
-      <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-item flex flex-col items-center gap-1 text-zinc-900 transition-all">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
-        </svg>
-        <span class="text-[10px] font-bold">Biểu đồ</span>
-      </button>
-
-      <button onclick="switchTab('habits')" id="nav-habits" class="nav-item flex flex-col items-center gap-1 text-zinc-400 hover:text-zinc-900 transition-all">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-        </svg>
-        <span class="text-[10px] font-semibold">Thói quen</span>
-      </button>
-
-      <button onclick="switchTab('plan')" id="nav-plan" class="nav-item flex flex-col items-center gap-1 text-zinc-400 hover:text-zinc-900 transition-all">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-        </svg>
-        <span class="text-[10px] font-semibold">Lịch tập</span>
-      </button>
-    </nav>
-
-    <!-- Toast Notification -->
-    <div id="toast-msg" class="absolute top-4 left-1/2 transform -translate-x-1/2 bg-zinc-900 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-2xl opacity-0 pointer-events-none transition-all duration-300 z-50 flex items-center gap-2">
-      <span>✓ Đã cập nhật thành công!</span>
-    </div>
-
   </div>
 
-  <!-- APPLICATION SCRIPT WITH MULTI-PROFILE SUPPORT & INSTANT REACTIVITY -->
-  <script>
-    function getTodayStr() {
-      const now = new Date();
-      return now.toISOString().split('T')[0];
-    }
-
-    function getTomorrowStr() {
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      return tomorrow.toISOString().split('T')[0];
-    }
-
-    // Default Profile Definitions: Van (1m71) & Oanh (1m55)
-    const DEFAULT_PROFILES = {
-      van: {
-        id: "van",
-        name: "Lương Anh Văn",
-        shortName: "Văn",
-        gender: "male",
-        age: 26,
-        height: 171, // 1m71
-        startWeight: 69.0,
-        targetWeight: 62.0,
-        startDate: getTomorrowStr(),
-        totalDays: 60,
-        dailyCalories: 1550,
-        dailyWater: 2.8,
-        dialMode: 'weight',
-        selectedWorkoutDay: 't2',
-        selectedCheckinDate: getTodayStr(),
-        timeframe: 'monthly',
-        logs: {}
-      },
-      oanh: {
-        id: "oanh",
-        name: "Đào Phương Oanh",
-        shortName: "Oanh",
-        gender: "female",
-        age: 25,
-        height: 155, // Chiều cao: 1m55 chuẩn xác
-        startWeight: 52.0,
-        targetWeight: 44.0,
-        startDate: getTomorrowStr(),
-        totalDays: 30, // 30 ngày ép cân
-        dailyCalories: 1200,
-        dailyWater: 2.2,
-        dialMode: 'weight',
-        selectedWorkoutDay: 't2',
-        selectedCheckinDate: getTodayStr(),
-        timeframe: 'monthly',
-        logs: {}
-      }
-    };
-
-    let allProfiles = JSON.parse(JSON.stringify(DEFAULT_PROFILES));
-    let activeProfileId = "van";
-    let currentActiveTab = "analytics";
-
-    function loadSavedMultiProfiles() {
-      try {
-        const saved = localStorage.getItem('lav2000_profiles_v1');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          for (const key of ['van', 'oanh']) {
-            if (parsed.profiles && parsed.profiles[key]) {
-              allProfiles[key] = {
-                ...DEFAULT_PROFILES[key],
-                ...parsed.profiles[key]
-              };
-            }
-          }
-          if (parsed.activeId && allProfiles[parsed.activeId]) {
-            activeProfileId = parsed.activeId;
-          }
-        }
-      } catch(e) {
-        console.error(e);
-      }
-      if (allProfiles.van) {
-        allProfiles.van.name = "Lương Anh Văn";
-        allProfiles.van.shortName = "Văn";
-        allProfiles.van.height = allProfiles.van.height || 171;
-      }
-      if (allProfiles.oanh) {
-        allProfiles.oanh.name = "Đào Phương Oanh";
-        allProfiles.oanh.shortName = "Oanh";
-        allProfiles.oanh.height = 155; // Luôn đảm bảo 1m55
-      }
-    }
-
-    function saveMultiProfiles() {
-      try {
-        localStorage.setItem('lav2000_profiles_v1', JSON.stringify({
-          activeId: activeProfileId,
-          profiles: allProfiles
-        }));
-      } catch(e) {}
-    }
-
-    function getCurProfile() {
-      return allProfiles[activeProfileId];
-    }
-
-    // Toggle Collapsible Evaluation Overview Card
-    let isEvalCardExpanded = false;
-    function toggleEvaluationCard() {
-      isEvalCardExpanded = !isEvalCardExpanded;
-      const content = document.getElementById('eval-card-content');
-      const chevron = document.getElementById('eval-card-chevron');
-      const toggleText = document.getElementById('eval-card-toggle-text');
-      if (isEvalCardExpanded) {
-        content.classList.remove('hidden');
-        chevron.classList.add('rotate-180');
-        toggleText.textContent = "Thu gọn";
-      } else {
-        content.classList.add('hidden');
-        chevron.classList.remove('rotate-180');
-        toggleText.textContent = "Xem chi tiết";
-      }
-    }
-
-    // 1-Click Instant Profile Selection
-    function selectProfile(profileId) {
-      activeProfileId = profileId;
-      saveMultiProfiles();
-      applyProfileUI();
-      showToast("Đã chuyển sang: " + getCurProfile().name);
-    }
-
-    // Full UI Reactive Sync across all components
-    function applyProfileUI() {
-      const p = getCurProfile();
-      const isVan = p.id === 'van';
-
-      // 1. Header Segmented Pills
-      const vanPill = document.getElementById('pill-profile-van');
-      const oanhPill = document.getElementById('pill-profile-oanh');
-      const vanBadge = document.getElementById('badge-icon-van');
-      const oanhBadge = document.getElementById('badge-icon-oanh');
-
-      if (isVan) {
-        vanPill.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all bg-black text-white shadow-sm";
-        vanBadge.className = "w-4 h-4 rounded-full bg-white text-black text-[9px] font-black flex items-center justify-center";
-        
-        oanhPill.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all text-zinc-600 hover:text-black";
-        oanhBadge.className = "w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center";
-      } else {
-        vanPill.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all text-zinc-600 hover:text-black";
-        vanBadge.className = "w-4 h-4 rounded-full bg-black text-white text-[9px] font-black flex items-center justify-center";
-
-        oanhPill.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all bg-rose-500 text-white shadow-sm";
-        oanhBadge.className = "w-4 h-4 rounded-full bg-white text-rose-600 text-[9px] font-black flex items-center justify-center";
-      }
-
-      // Header Target Badge
-      document.getElementById('header-target-label').textContent = p.startWeight + " ➔ " + p.targetWeight + " kg";
-      document.getElementById('target-pulse-dot').className = isVan 
-        ? "w-2 h-2 rounded-full bg-emerald-500 animate-pulse" 
-        : "w-2 h-2 rounded-full bg-rose-500 animate-pulse";
-
-      // 30-day safety banner for Oanh (Height: 1m55)
-      const safetyAlert = document.getElementById('oanh-safety-alert');
-      if (p.id === 'oanh') {
-        safetyAlert.classList.remove('hidden');
-      } else {
-        safetyAlert.classList.add('hidden');
-      }
-
-      // 2. Update Evaluation Overview (Both Inline Card & Modal)
-      updateEvaluationOverviewUI();
-
-      // 3. Update Check-in & Dial
-      document.getElementById('dial-target-label').textContent = p.targetWeight + " kg";
-      const targetBadge = document.getElementById('dial-target-badge');
-      targetBadge.className = isVan 
-        ? "w-11 h-11 rounded-full bg-zinc-900 text-white flex flex-col items-center justify-center shadow-md mb-1 relative z-10"
-        : "w-11 h-11 rounded-full bg-rose-500 text-white flex flex-col items-center justify-center shadow-md mb-1 relative z-10";
-
-      document.getElementById('meal-profile-owner').textContent = p.name;
-      document.getElementById('meal-profile-owner').className = isVan ? "text-emerald-700" : "text-rose-600";
-      document.getElementById('btn-fill-meal').textContent = isVan ? "⚡ Điền chuẩn 1.550 kcal" : "⚡ Điền chuẩn 1.200 kcal";
-      
-      // Dynamic Meal Labels & Placeholders per profile
-      document.getElementById('label-breakfast').textContent = isVan ? "🌅 Bữa sáng (~350 kcal)" : "🌅 Bữa sáng (~280 kcal)";
-      document.getElementById('label-lunch').textContent = isVan ? "☀️ Bữa trưa (~550 kcal)" : "☀️ Bữa trưa (~420 kcal)";
-      document.getElementById('label-snack').textContent = isVan ? "☕ Bữa phụ chiều (~150 kcal)" : "☕ Bữa phụ chiều (~150 kcal)";
-      document.getElementById('label-dinner').textContent = isVan ? "🌙 Bữa tối (~450 kcal)" : "🌙 Bữa tối (~350 kcal)";
-
-      document.getElementById('meal-breakfast').placeholder = isVan ? "Ví dụ: Yến mạch 40g + 1 trứng luộc + cà phê đen" : "Ví dụ: 1 trứng luộc + bánh mì đen + chanh ấm";
-      document.getElementById('meal-lunch').placeholder = isVan ? "Ví dụ: Cơm lứt + 150g ức gà áp chảo + rau luộc" : "Ví dụ: 1/2 bát cơm lứt + tôm hấp + súp lơ luộc";
-      document.getElementById('meal-snack').placeholder = isVan ? "Ví dụ: 1 chuối + 5 hạt hạnh nhân" : "Ví dụ: Sữa chua Hy Lạp + 1/2 quả táo xanh";
-      document.getElementById('meal-dinner').placeholder = isVan ? "Ví dụ: Khoai lang + cá hấp + canh rau" : "Ví dụ: Salad ức gà giấm táo + canh bí đao";
-
-      document.getElementById('meal-rule-badge').textContent = isVan 
-        ? "Ít muối • Đủ đạm • Không rượu bia" 
-        : "Cắt tinh bột tối • Đủ 2.2L nước • Không nhịn đói";
-      document.getElementById('meal-rule-badge').className = isVan 
-        ? "text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-md" 
-        : "text-rose-700 font-bold bg-rose-50 px-2 py-0.5 rounded-md";
-
-      // 4. Analytics metrics
-      document.getElementById('metric-calorie-sub').textContent = "Mục tiêu: " + p.dailyCalories + " kcal";
-      document.getElementById('metric-deficit').textContent = isVan ? "-450" : "-450";
-      document.getElementById('gauge-title').textContent = "Tiến độ " + p.startWeight + "kg ➔ " + p.targetWeight + "kg";
-      document.getElementById('metric-total-days-sub').textContent = "/" + p.totalDays;
-
-      // 5. Habits labels
-      document.getElementById('label-macro-protein').textContent = isVan ? "Đạm ≥ 120g:" : "Đạm ≥ 80g (săn cơ):";
-      document.getElementById('label-macro-water').textContent = "Nước " + p.dailyWater + "L:";
-      document.getElementById('habit-water-title').textContent = isVan 
-        ? "Uống 2.8L nước lọc (Tiêu sưng mặt)" 
-        : "Uống 2.2L nước lọc (Đào thải mỡ thừa)";
-      document.getElementById('habit-workout-title').textContent = isVan ? "Tập Thân trên & Bụng (35p)" : "Pilates & Cardio eo thon (40p)";
-      document.getElementById('habit-workout-sub').textContent = isVan ? "Hít đất, Plank, Gập bụng theo lịch" : "Squat thon chân, mông đào, eo con kiến";
-      document.getElementById('habit-steps-title').textContent = isVan ? "8.000 bước vận động" : "10.000 bước đi bộ đốt mỡ";
-
-      // 6. Workout plan header & day buttons styling
-      const hStr = p.height ? (" • " + (p.height >= 100 ? (p.height/100).toFixed(2) + "m" : p.height + "cm")) : "";
-      document.getElementById('plan-subtitle').textContent = "Thiết kế cho " + p.name + " (" + (p.gender === 'male' ? 'Nam' : 'Nữ') + " • " + p.age + " tuổi" + hStr + " • " + p.startWeight + "kg ➔ " + p.targetWeight + "kg trong " + p.totalDays + " ngày)";
-      
-      updateGreeting();
-      setDialMode(p.dialMode || 'weight');
-      loadCheckinDateUI();
-      renderDynamicChart();
-      updateHabitsUI();
-      selectWorkoutDay(p.selectedWorkoutDay || 't2');
-
-      // Refresh currently viewed screen instantly
-      switchTab(currentActiveTab);
-    }
-
-    // Dynamic Greeting
-    function updateGreeting() {
-      const p = getCurProfile();
-      const hour = new Date().getHours();
-      let greeting = "Chào";
-      if (hour >= 5 && hour < 12) greeting = "Buổi sáng tốt lành";
-      else if (hour >= 12 && hour < 18) greeting = "Buổi chiều sảng khoái";
-      else greeting = "Buổi tối an lành";
-      const el = document.getElementById('greeting-text');
-      if (el) el.innerHTML = greeting + " " + p.shortName + ",<br>Hôm nay bạn thế nào?";
-    }
-
-    // Checkin Date change handler
-    function onCheckinDateChange(dateStr) {
-      const p = getCurProfile();
-      p.selectedCheckinDate = dateStr;
-      loadCheckinDateUI();
-    }
-
-    function getSelectedDateLog(createIfMissing = false) {
-      const p = getCurProfile();
-      const dateStr = p.selectedCheckinDate || getTodayStr();
-      if (!p.logs[dateStr]) {
-        const defaultEntry = {
-          weight: p.startWeight,
-          water: 0,
-          mood: 8,
-          habits: { workout: false, water: false, steps: false, sleep: false },
-          meals: { breakfast: "", lunch: "", snack: "", dinner: "" },
-          saved: false
-        };
-        if (createIfMissing) {
-          p.logs[dateStr] = defaultEntry;
-        }
-        return defaultEntry;
-      }
-      return p.logs[dateStr];
-    }
-
-    function loadCheckinDateUI() {
-      const p = getCurProfile();
-      const dateStr = p.selectedCheckinDate || getTodayStr();
-      document.getElementById('checkin-date-input').value = dateStr;
-      
-      const log = p.logs[dateStr] || {
-        weight: p.startWeight,
-        water: 0,
-        mood: 8,
-        habits: { workout: false, water: false, steps: false, sleep: false },
-        meals: { breakfast: "", lunch: "", snack: "", dinner: "" }
-      };
-
-      document.getElementById('meal-breakfast').value = (log.meals && log.meals.breakfast) || "";
-      document.getElementById('meal-lunch').value = (log.meals && log.meals.lunch) || "";
-      document.getElementById('meal-snack').value = (log.meals && log.meals.snack) || "";
-      document.getElementById('meal-dinner').value = (log.meals && log.meals.dinner) || "";
-
-      updateDialDisplay();
-      updateHabitsUI();
-    }
-
-    // Fill recommended meals based on profile (1550 kcal for Van vs 1200 kcal for Oanh)
-    function fillRecommendedMeal() {
-      const p = getCurProfile();
-      if (p.id === 'van') {
-        document.getElementById('meal-breakfast').value = "Yến mạch (40g) + 1 trứng luộc + cà phê đen (350 kcal)";
-        document.getElementById('meal-lunch').value = "Cơm gạo lứt (1 bát vơi) + 150g ức gà áp chảo + rau luộc (550 kcal)";
-        document.getElementById('meal-snack').value = "1 quả chuối chín + 5 hạt hạnh nhân (150 kcal)";
-        document.getElementById('meal-dinner').value = "1 củ khoai lang + 150g cá hấp/áp chảo + canh rau (450 kcal)";
-        showToast("Đã điền thực đơn 1.550 kcal cho Văn!");
-      } else {
-        document.getElementById('meal-breakfast').value = "1 quả trứng luộc + 1 lát bánh mì đen + 1 ly nước chanh ấm mật ong (280 kcal)";
-        document.getElementById('meal-lunch').value = "1/2 bát cơm gạo lứt + 120g ức gà xé/tôm hấp + đĩa lớn súp lơ xanh luộc (420 kcal)";
-        document.getElementById('meal-snack').value = "1 hộp sữa chua Hy Lạp / không đường + 1/2 quả táo xanh (150 kcal)";
-        document.getElementById('meal-dinner').value = "Salad ức gà/đậu phụ sốt giấm táo + canh bí đao thịt nạc (350 kcal)";
-        showToast("Đã điền thực đơn ép mỡ 1.200 kcal cho Oanh (1m55)!");
-      }
-    }
-
-    function setDialMode(mode) {
-      const p = getCurProfile();
-      p.dialMode = mode;
-      document.querySelectorAll('.dial-pill').forEach(btn => {
-        btn.className = "dial-pill px-3 py-1 text-xs font-semibold rounded-full text-zinc-600 hover:text-black transition-all";
-      });
-      const activeBtn = document.getElementById("pill-" + mode);
-      if (activeBtn) {
-        activeBtn.className = p.id === 'van' 
-          ? "dial-pill px-3 py-1 text-xs font-semibold rounded-full bg-black text-white transition-all shadow-sm"
-          : "dial-pill px-3 py-1 text-xs font-semibold rounded-full bg-rose-500 text-white transition-all shadow-sm";
-      }
-      updateDialDisplay();
-    }
-
-    function updateDialDisplay() {
-      const p = getCurProfile();
-      const log = getSelectedDateLog();
-      const mode = p.dialMode || 'weight';
-      const circleCircumference = 596.9;
-
-      const valEl = document.getElementById('dial-value');
-      const unitEl = document.getElementById('dial-unit');
-      const subEl = document.getElementById('dial-subtitle');
-      const progressArc = document.getElementById('dial-progress-arc');
-
-      if (mode === 'weight') {
-        const w = log.weight !== undefined ? log.weight : p.startWeight;
-        valEl.textContent = w.toFixed(1);
-        unitEl.textContent = "KG";
-        const diff = (w - p.startWeight).toFixed(1);
-        if (diff == 0) {
-          subEl.textContent = "Xuất phát: " + p.startWeight + " kg";
-          subEl.className = "text-[10.5px] font-medium text-zinc-500 mt-0.5";
-        } else if (diff < 0) {
-          subEl.textContent = "▼ " + diff + " kg so với ban đầu";
-          subEl.className = "text-[10.5px] font-medium text-emerald-600 mt-0.5";
-        } else {
-          subEl.textContent = "▲ +" + diff + " kg so với ban đầu";
-          subEl.className = "text-[10.5px] font-medium text-amber-600 mt-0.5";
-        }
-
-        const totalToLose = p.startWeight - p.targetWeight;
-        const currentLost = p.startWeight - w;
-        const fraction = Math.max(0.05, Math.min(1, currentLost / (totalToLose || 8)));
-        const offset = circleCircumference * (1 - fraction * 0.75);
-        progressArc.style.strokeDashoffset = offset;
-        progressArc.style.stroke = p.id === 'van' ? "#121212" : "#F43F5E";
-        updateKnobPosition(fraction * 0.75);
-
-      } else if (mode === 'water') {
-        const wt = log.water !== undefined ? log.water : 0;
-        valEl.textContent = wt.toFixed(1);
-        unitEl.textContent = "LÍT";
-        subEl.textContent = "Mục tiêu: " + p.dailyWater + "L nước lọc/ngày";
-        subEl.className = "text-[10.5px] font-medium text-blue-600 mt-0.5";
-        const fraction = Math.min(1, wt / (p.dailyWater || 2.2));
-        const offset = circleCircumference * (1 - fraction * 0.75);
-        progressArc.style.strokeDashoffset = offset;
-        progressArc.style.stroke = "#3B82F6";
-        updateKnobPosition(fraction * 0.75);
-
-      } else {
-        const m = log.mood !== undefined ? log.mood : 8;
-        valEl.textContent = Math.round(m);
-        unitEl.textContent = "/ 10";
-        subEl.textContent = "Mức độ quyết tâm & năng lượng";
-        subEl.className = "text-[10.5px] font-medium text-zinc-500 mt-0.5";
-        const fraction = m / 10;
-        const offset = circleCircumference * (1 - fraction * 0.75);
-        progressArc.style.strokeDashoffset = offset;
-        progressArc.style.stroke = "#EAB308";
-        updateKnobPosition(fraction * 0.75);
-      }
-    }
-
-    function updateKnobPosition(fraction) {
-      const angle = -Math.PI / 2 + fraction * (2 * Math.PI);
-      const cx = 120 + 95 * Math.cos(angle);
-      const cy = 120 + 95 * Math.sin(angle);
-      const knob = document.getElementById('dial-knob');
-      if (knob) {
-        knob.style.left = ((cx / 240) * 100) + "%";
-        knob.style.top = ((cy / 240) * 100) + "%";
-      }
-    }
-
-    function adjustDialValue(delta) {
-      const p = getCurProfile();
-      const log = getSelectedDateLog(true);
-      const mode = p.dialMode || 'weight';
-
-      if (mode === 'weight') {
-        const current = log.weight !== undefined ? log.weight : p.startWeight;
-        log.weight = Math.round((current + delta) * 10) / 10;
-        if (log.weight < 35) log.weight = 35;
-        if (log.weight > 120) log.weight = 120;
-      } else if (mode === 'water') {
-        const current = log.water !== undefined ? log.water : 0;
-        log.water = Math.round((current + delta * 2) * 10) / 10;
-        if (log.water < 0) log.water = 0;
-        if (log.water > 6) log.water = 6;
-      } else {
-        const current = log.mood !== undefined ? log.mood : 8;
-        log.mood = Math.min(10, Math.max(1, current + (delta > 0 ? 1 : -1)));
-      }
-
-      updateDialDisplay();
-      saveMultiProfiles();
-    }
-
-    function saveTodayCheckin() {
-      const p = getCurProfile();
-      const dateStr = p.selectedCheckinDate || getTodayStr();
-      const log = getSelectedDateLog(true);
-      log.saved = true;
-
-      log.meals = {
-        breakfast: document.getElementById('meal-breakfast').value.trim(),
-        lunch: document.getElementById('meal-lunch').value.trim(),
-        snack: document.getElementById('meal-snack').value.trim(),
-        dinner: document.getElementById('meal-dinner').value.trim()
-      };
-
-      saveMultiProfiles();
-      renderDynamicChart();
-      updateHabitsUI();
-      showToast("Đã lưu ngày " + dateStr + " cho " + p.shortName + "!");
-      
-      setTimeout(() => {
-        switchTab('analytics');
-      }, 400);
-    }
-
-    // Number of recorded days
-    function getRecordedDaysCount() {
-      const p = getCurProfile();
-      const logs = p.logs || {};
-      const savedDates = Object.keys(logs).filter(d => logs[d] && logs[d].saved);
-      return savedDates.length;
-    }
-
-    function renderDynamicChart() {
-      const p = getCurProfile();
-      const logs = p.logs || {};
-      const savedDates = Object.keys(logs).filter(d => logs[d] && logs[d].saved).sort();
-
-      let points = [];
-      if (savedDates.length === 0) {
-        points = [{ date: p.startDate, weight: p.startWeight }];
-      } else {
-        points = savedDates.map(d => ({
-          date: d,
-          weight: logs[d].weight !== undefined ? logs[d].weight : p.startWeight
-        }));
-      }
-
-      const weights = points.map(pt => pt.weight);
-      const minW = Math.min(...weights, p.targetWeight) - 0.5;
-      const maxW = Math.max(...weights, p.startWeight) + 0.5;
-
-      const svgWidth = 320;
-      const svgHeight = 140;
-      const padX = 20;
-      const padY = 25;
-      const usableW = svgWidth - 2 * padX;
-      const usableH = svgHeight - 2 * padY;
-
-      function getY(w) {
-        const ratio = (maxW - w) / (maxW - minW || 1);
-        return padY + ratio * usableH;
-      }
-
-      const svgPoints = points.map((pt, i) => {
-        const x = points.length === 1 
-          ? svgWidth / 2 
-          : padX + (i / (points.length - 1)) * usableW;
-        const y = getY(pt.weight);
-        return { ...pt, x, y };
-      });
-
-      let pathD = "";
-      if (svgPoints.length === 1) {
-        pathD = "M " + padX + " " + svgPoints[0].y + " L " + (svgWidth - padX) + " " + svgPoints[0].y;
-      } else {
-        pathD = svgPoints.map((pt, i) => (i === 0 ? 'M' : 'L') + " " + pt.x.toFixed(1) + " " + pt.y.toFixed(1)).join(' ');
-      }
-
-      const chartPath = document.getElementById('svg-chart-path');
-      chartPath.setAttribute('d', pathD);
-      chartPath.setAttribute('stroke', p.id === 'van' ? '#18181B' : '#F43F5E');
-
-      const targetY = getY(p.targetWeight);
-      document.getElementById('svg-target-line').setAttribute('y1', targetY);
-      document.getElementById('svg-target-line').setAttribute('y2', targetY);
-      document.getElementById('svg-target-text').setAttribute('y', Math.max(12, targetY - 4));
-      document.getElementById('svg-target-text').textContent = "Mục tiêu: " + p.targetWeight + "kg";
-
-      const pointsGroup = document.getElementById('svg-chart-points');
-      pointsGroup.innerHTML = "";
-
-      svgPoints.forEach((pt, idx) => {
-        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        circle.setAttribute('cx', pt.x.toFixed(1));
-        circle.setAttribute('cy', pt.y.toFixed(1));
-        circle.setAttribute('r', idx === svgPoints.length - 1 ? '5' : '3.5');
-        circle.setAttribute('fill', p.id === 'van' ? '#18181B' : '#F43F5E');
-        if (idx === svgPoints.length - 1) {
-          circle.setAttribute('stroke', '#FFFFFF');
-          circle.setAttribute('stroke-width', '2');
-        }
-        circle.setAttribute('class', 'cursor-pointer hover:opacity-80 transition-all');
-        circle.onclick = () => showTooltipForPoint(pt);
-        pointsGroup.appendChild(circle);
-      });
-
-      if (svgPoints.length > 0) {
-        showTooltipForPoint(svgPoints[svgPoints.length - 1]);
-      }
-
-      const xLabelsContainer = document.getElementById('chart-x-labels');
-      if (svgPoints.length <= 5) {
-        xLabelsContainer.innerHTML = svgPoints.map(pt => {
-          const parts = pt.date.split('-');
-          return "<span>" + parts[2] + "/" + parts[1] + "</span>";
-        }).join('');
-      } else {
-        const first = svgPoints[0].date.split('-');
-        const mid = svgPoints[Math.floor(svgPoints.length / 2)].date.split('-');
-        const last = svgPoints[svgPoints.length - 1].date.split('-');
-        xLabelsContainer.innerHTML = "<span>" + first[2] + "/" + first[1] + "</span><span class='text-zinc-900 font-bold'>" + mid[2] + "/" + mid[1] + "</span><span>" + last[2] + "/" + last[1] + "</span>";
-      }
-
-      const latestWeight = points[points.length - 1].weight;
-      document.getElementById('metric-current-weight').textContent = latestWeight.toFixed(1);
-      
-      const diffFromStart = (latestWeight - p.startWeight).toFixed(1);
-      const remainingToGoal = (latestWeight - p.targetWeight).toFixed(1);
-
-      if (diffFromStart <= 0) {
-        document.getElementById('metric-weight-diff').textContent = "Đã giảm " + Math.abs(diffFromStart) + "kg (Còn " + remainingToGoal + "kg)";
-        document.getElementById('metric-weight-diff').className = "text-[10px] font-semibold text-emerald-600";
-      } else {
-        document.getElementById('metric-weight-diff').textContent = "+" + diffFromStart + "kg (Cần siết calo)";
-        document.getElementById('metric-weight-diff').className = "text-[10px] font-semibold text-amber-600";
-      }
-
-      // Recorded days count
-      const count = getRecordedDaysCount();
-      document.getElementById('metric-streak').textContent = count;
-      document.getElementById('metric-streak-note').textContent = count === 0 
-        ? "Chưa bấm ghi nhận ngày nào" 
-        : "Đã ghi nhận " + count + " ngày kỷ luật";
-
-      document.getElementById('metric-sessions').innerHTML = count + "<span class='text-zinc-400 text-base font-bold'>/" + p.totalDays + "</span>";
-      document.getElementById('metric-sessions-sub').textContent = count === 0 ? "Chưa bắt đầu" : "Đã ghi nhận " + count + " ngày";
-
-      // Arc progress
-      const targetLost = p.startWeight - p.targetWeight;
-      const actualLost = Math.max(0, p.startWeight - latestWeight);
-      const pct = Math.min(100, Math.round((actualLost / (targetLost || 8)) * 100));
-      
-      document.getElementById('gauge-percent-label').textContent = pct + "%";
-      const arcLen = 251.2;
-      const outerOffset = arcLen - (pct / 100) * (arcLen * 0.7);
-      const outerCircle = document.getElementById('mini-arc-outer');
-      outerCircle.style.strokeDashoffset = outerOffset;
-      outerCircle.style.stroke = p.id === 'van' ? '#18181B' : '#F43F5E';
-
-      if (pct === 0) {
-        document.getElementById('gauge-status-badge').textContent = "Bắt đầu: " + p.startDate;
-      } else {
-        document.getElementById('gauge-status-badge').textContent = "Đã hoàn thành " + pct + "%";
-      }
-
-      document.getElementById('analytics-start-info').textContent = "Bắt đầu: " + p.startDate + " (" + p.startWeight + " kg)";
-    }
-
-    function showTooltipForPoint(pt) {
-      const p = getCurProfile();
-      const tooltip = document.getElementById('chart-tooltip-card');
-      const svgWidth = 320;
-      const pctX = Math.max(12, Math.min(88, (pt.x / svgWidth) * 100));
-      tooltip.style.left = pctX + "%";
-
-      const diff = (pt.weight - p.startWeight).toFixed(1);
-      document.getElementById('tooltip-date').textContent = pt.date;
-      document.getElementById('tooltip-val').innerHTML = pt.weight.toFixed(1) + " <span class='text-[10px] font-normal text-zinc-400'>KG</span>";
-      
-      const diffEl = document.getElementById('tooltip-diff');
-      if (diff == 0) {
-        diffEl.textContent = "Mốc xuất phát (" + p.startWeight + "kg)";
-        diffEl.className = "text-[9px] text-zinc-400 font-semibold mt-0.5";
-      } else if (diff < 0) {
-        diffEl.textContent = "▼ " + diff + " kg so với ban đầu";
-        diffEl.className = "text-[9px] text-emerald-400 font-semibold mt-0.5";
-      } else {
-        diffEl.textContent = "▲ +" + diff + " kg";
-        diffEl.className = "text-[9px] text-amber-400 font-semibold mt-0.5";
-      }
-    }
-
-    function toggleHabit(key) {
-      const log = getSelectedDateLog(true);
-      if (!log.habits) log.habits = {};
-      log.habits[key] = !log.habits[key];
-      saveMultiProfiles();
-      updateHabitsUI();
-      showToast("Đã cập nhật thói quen!");
-    }
-
-    function updateHabitsUI() {
-      const p = getCurProfile();
-      const log = getSelectedDateLog();
-      const habits = log.habits || {};
-
-      const wDone = !!habits.workout;
-      document.getElementById('badge-workout').textContent = wDone ? "100%" : "0%";
-      document.getElementById('bar-workout').style.width = wDone ? "100%" : "0%";
-
-      const wt = log.water !== undefined ? log.water : 0;
-      const wtPct = Math.min(100, Math.round((wt / (p.dailyWater || 2.2)) * 100));
-      document.getElementById('badge-water').textContent = wt + "L / " + p.dailyWater + "L";
-      document.getElementById('bar-water').style.width = wtPct + "%";
-
-      const sDone = !!habits.steps;
-      document.getElementById('badge-steps').textContent = sDone ? "Đạt mục tiêu ✓" : "0 bước";
-      document.getElementById('bar-steps').style.width = sDone ? "100%" : "0%";
-
-      const slDone = !!habits.sleep;
-      document.getElementById('badge-sleep').textContent = slDone ? "Đã ngủ sớm ✓" : "Chờ tối (23:15)";
-      document.getElementById('bar-sleep').style.width = slDone ? "100%" : "30%";
-
-      const pPct = log.meals && (log.meals.lunch || log.meals.breakfast) ? 85 : 40;
-      document.getElementById('stat-protein').textContent = pPct + "%";
-      document.getElementById('ring-protein').style.strokeDashoffset = 314.15 * (1 - pPct / 100);
-
-      document.getElementById('stat-water').textContent = wtPct + "%";
-      document.getElementById('ring-water').style.strokeDashoffset = 238.76 * (1 - wtPct / 100);
-
-      const wPct = wDone ? 100 : 20;
-      document.getElementById('stat-workout').textContent = wPct + "%";
-      document.getElementById('ring-workout').style.strokeDashoffset = 163.36 * (1 - wPct / 100);
-
-      const totalScore = Math.round((pPct + wtPct + wPct) / 3);
-      document.getElementById('ring-total-label').textContent = totalScore + "%";
-
-      const mealsSummary = document.getElementById('habits-meals-summary');
-      if (log.meals && (log.meals.breakfast || log.meals.lunch || log.meals.dinner)) {
-        mealsSummary.innerHTML = "<div><b class='text-zinc-800'>Sáng:</b> " + (log.meals.breakfast || 'Chưa ghi') + "</div>" +
-          "<div><b class='text-zinc-800'>Trưa:</b> " + (log.meals.lunch || 'Chưa ghi') + "</div>" +
-          "<div><b class='text-zinc-800'>Xế:</b> " + (log.meals.snack || 'Chưa ghi') + "</div>" +
-          "<div><b class='text-zinc-800'>Tối:</b> " + (log.meals.dinner || 'Chưa ghi') + "</div>";
-      } else {
-        mealsSummary.innerHTML = "<span class='text-zinc-400 italic'>Chưa nhập thực đơn hôm nay. Bấm 'Sửa thực đơn' ở trên để lưu!</span>";
-      }
-    }
-
-    function setGraphTimeframe(tf) {
-      const p = getCurProfile();
-      p.timeframe = tf;
-      const weeklyBtn = document.getElementById('timeframe-weekly');
-      const monthlyBtn = document.getElementById('timeframe-monthly');
-      if (tf === 'weekly') {
-        weeklyBtn.className = "px-5 py-1.5 text-xs font-bold rounded-full bg-black text-white shadow-sm transition-all";
-        monthlyBtn.className = "px-5 py-1.5 text-xs font-bold rounded-full text-zinc-500 hover:text-black transition-all";
-      } else {
-        monthlyBtn.className = "px-5 py-1.5 text-xs font-bold rounded-full bg-black text-white shadow-sm transition-all";
-        weeklyBtn.className = "px-5 py-1.5 text-xs font-bold rounded-full text-zinc-500 hover:text-black transition-all";
-      }
-      renderDynamicChart();
-    }
-
-    function switchTab(tabId) {
-      currentActiveTab = tabId;
-      document.querySelectorAll('.tab-screen').forEach(s => s.classList.add('hidden'));
-      const activeScreen = document.getElementById("screen-" + tabId);
-      if (activeScreen) {
-        activeScreen.classList.remove('hidden');
-        activeScreen.classList.add('flex');
-      }
-
-      document.querySelectorAll('.nav-item').forEach(btn => {
-        btn.classList.remove('text-zinc-900', 'font-bold');
-        btn.classList.add('text-zinc-400');
-        const span = btn.querySelector('span');
-        if (span) span.classList.remove('font-bold');
-      });
-
-      const activeNav = document.getElementById("nav-" + tabId);
-      if (activeNav) {
-        activeNav.classList.remove('text-zinc-400');
-        activeNav.classList.add('text-zinc-900');
-        const span = activeNav.querySelector('span');
-        if (span) span.classList.add('font-bold');
-      }
-
-      if (tabId === 'plan') renderExerciseList();
-      if (tabId === 'analytics') renderDynamicChart();
-      if (tabId === 'habits') updateHabitsUI();
-    }
-
-    // Settings Modal for active profile
-    function openSettingsModal() {
-      const p = getCurProfile();
-      document.getElementById('settings-profile-name').textContent = p.name;
-      document.getElementById('config-start-date').value = p.startDate;
-      document.getElementById('config-height').value = p.height || (p.id === 'van' ? 171 : 155);
-      document.getElementById('config-start-weight').value = p.startWeight;
-      document.getElementById('config-target-weight').value = p.targetWeight;
-      document.getElementById('config-total-days').value = p.totalDays;
-      document.getElementById('settings-modal').classList.remove('hidden');
-    }
-
-    function closeSettingsModal() {
-      document.getElementById('settings-modal').classList.add('hidden');
-    }
-
-    function setQuickStartDate(which) {
-      document.getElementById('config-start-date').value = which === 'tomorrow' ? getTomorrowStr() : getTodayStr();
-    }
-
-    function saveSettings() {
-      const p = getCurProfile();
-      p.startDate = document.getElementById('config-start-date').value;
-      p.height = parseInt(document.getElementById('config-height').value) || p.height;
-      p.startWeight = parseFloat(document.getElementById('config-start-weight').value) || p.startWeight;
-      p.targetWeight = parseFloat(document.getElementById('config-target-weight').value) || p.targetWeight;
-      p.totalDays = parseInt(document.getElementById('config-total-days').value) || p.totalDays;
-
-      saveMultiProfiles();
-      closeSettingsModal();
-      applyProfileUI();
-      showToast("Đã cập nhật lộ trình cho " + p.shortName + "!");
-    }
-
-    function loadSampleDemoData() {
-      const p = getCurProfile();
-      const demoLogs = {};
-      const diff = (p.startWeight - p.targetWeight);
-      const isVan = p.id === 'van';
-
-      for (let i = 6; i >= 0; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        const dStr = d.toISOString().split('T')[0];
-        const step = (p.startWeight - (diff * (6 - i) / 25));
-        demoLogs[dStr] = {
-          weight: Math.round(step * 10) / 10,
-          water: p.dailyWater,
-          mood: 9,
-          habits: { workout: true, water: true, steps: true, sleep: true },
-          meals: {
-            breakfast: isVan ? "Yến mạch + 1 trứng luộc" : "1 trứng luộc + bánh mì đen",
-            lunch: isVan ? "Cơm gạo lứt + ức gà + rau luộc" : "1/2 bát cơm lứt + tôm hấp + súp lơ",
-            snack: isVan ? "Chuối + hạnh nhân" : "Sữa chua Hy Lạp + táo xanh",
-            dinner: isVan ? "Khoai lang + cá hấp + canh rau" : "Salad ức gà không tinh bột"
-          },
-          saved: true
-        };
-      }
-
-      p.logs = demoLogs;
-      saveMultiProfiles();
-      closeSettingsModal();
-      renderDynamicChart();
-      showToast("Đã nạp dữ liệu mẫu 7 ngày cho " + p.shortName + "!");
-    }
-
-    function resetToCleanSlate() {
-      const p = getCurProfile();
-      if (confirm("Xóa hết nhật ký của " + p.name + " để bắt đầu mới hoàn toàn?")) {
-        p.logs = {};
-        saveMultiProfiles();
-        closeSettingsModal();
-        renderDynamicChart();
-        loadCheckinDateUI();
-        showToast("Đã làm sạch nhật ký cho " + p.shortName + "!");
-      }
-    }
-
-    function openLogEntryDrawer() {
-      const p = getCurProfile();
-      document.getElementById('modal-log-date').value = getTodayStr();
-      document.getElementById('modal-log-weight').value = (getSelectedDateLog().weight || p.startWeight).toFixed(1);
-      document.getElementById('log-modal').classList.remove('hidden');
-    }
-
-    function closeLogModal() {
-      document.getElementById('log-modal').classList.add('hidden');
-    }
-
-    function submitModalLog() {
-      const p = getCurProfile();
-      const date = document.getElementById('modal-log-date').value;
-      const weight = parseFloat(document.getElementById('modal-log-weight').value);
-      if (!date || isNaN(weight)) {
-        alert("Vui lòng nhập đúng ngày và số cân nặng!");
-        return;
-      }
-
-      if (!p.logs[date]) {
-        p.logs[date] = {
-          weight: weight,
-          water: 0,
-          mood: 8,
-          habits: { workout: false, water: false, steps: false, sleep: false },
-          meals: { breakfast: "", lunch: "", snack: "", dinner: "" },
-          saved: true
-        };
-      } else {
-        p.logs[date].weight = weight;
-        p.logs[date].saved = true;
-      }
-
-      saveMultiProfiles();
-      closeLogModal();
-      renderDynamicChart();
-      showToast("Đã lưu cân nặng ngày " + date + " cho " + p.shortName + "!");
-    }
-
-    // Workout Plans Database: Tailored for Male (Van 1m71) & Female 30-day Slim (Oanh 1m55)
-    const workoutDatabase = {
-      van: {
-        t2: {
-          title: "Thứ 2: Thân trên & Cơ bụng (35 phút)",
-          subtitle: "Hít đất, ngực, tay sau và siết cơ bụng phẳng",
-          exercises: [
-            { name: "Khởi động xoay khớp cổ tay, vai, hông", reps: "5 phút", tip: "Làm nóng kỹ khớp vai" },
-            { name: "Push-ups (Hít đất chuẩn)", reps: "4 hiệp × 12-15 cái", tip: "Siết mông, giữ thẳng người" },
-            { name: "Pike Push-ups (Hít đất chữ V)", reps: "3 hiệp × 8-10 cái", tip: "Đẩy vai khỏe, mở rộng ngực" },
-            { name: "Chair Dips (Chống tay sau ghế sofa)", reps: "3 hiệp × 12 cái", tip: "Đốt mỡ tay sau săn chắc" },
-            { name: "Plank tĩnh", reps: "3 hiệp × 45-60 giây", tip: "Hóp bụng chặt, không võng lưng" },
-            { name: "Bicycle Crunch (Gập bụng đạp xe)", reps: "3 hiệp × 20 cái", tip: "Vặn chéo người siết eo" },
-            { name: "Leg Raises (Nằm nâng chân bụng dưới)", reps: "3 hiệp × 12 cái", tip: "Đánh tan mỡ bụng ngồi nhiều" }
-          ]
-        },
-        t3: {
-          title: "Thứ 3: Thân dưới & Đốt mỡ Cardio (40 phút)",
-          subtitle: "Tập đùi, mông và kích thích trao đổi chất",
-          exercises: [
-            { name: "Bodyweight Squat (Ngồi xổm)", reps: "4 hiệp × 15-20 cái", tip: "Xuống sâu, dồn lực gót chân" },
-            { name: "Walking Lunges (Chùng chân)", reps: "3 hiệp × 12 bước/chân", tip: "Đầu gối không vượt mũi chân" },
-            { name: "Glute Bridge (Nằm nâng hông)", reps: "3 hiệp × 15 cái", tip: "Gồng mông 2 giây ở đỉnh hông" },
-            { name: "Calf Raises (Nhón gót chân)", reps: "3 hiệp × 25 cái", tip: "Bắp chân thon gọn" },
-            { name: "HIIT: Jumping Jacks + High Knees", reps: "4 vòng (30s tập - 30s nghỉ)", tip: "Đẩy nhịp tim đốt mỡ" }
-          ]
-        },
-        t4: {
-          title: "Thứ 4: Nghỉ ngơi tích cực (Active Recovery)",
-          subtitle: "Phục hồi cơ bắp và đốt calo nhẹ nhàng",
-          exercises: [
-            { name: "Đi bộ ngoài trời hoặc máy chạy", reps: "30 - 45 phút", tip: "Duy trì nhịp thở đều" },
-            { name: "Giãn cơ toàn thân (Full Body Stretch)", reps: "15 phút", tip: "Thả lỏng thắt lưng và hông" },
-            { name: "Uống đủ 2.8L nước", reps: "Cả ngày", tip: "Thải độc tố và muối tích tụ" }
-          ]
-        },
-        t5: {
-          title: "Thứ 5: Toàn thân (Full-body Strength - 40 phút)",
-          subtitle: "Tăng mật độ cơ bắp toàn thân để đốt mỡ nền",
-          exercises: [
-            { name: "Declined Push-ups (Kê chân ghế)", reps: "4 hiệp × 10-12 cái", tip: "Tập trung ngực trên" },
-            { name: "Bulgarian Split Squat", reps: "3 hiệp × 10 cái/chân", tip: "Chân sau đặt trên ghế" },
-            { name: "Superman (Nằm sấp nâng lưng tay)", reps: "4 hiệp × 15 cái", tip: "Trị đau mỏi lưng văn phòng" },
-            { name: "Commandos (Plank lên xuống)", reps: "3 hiệp × 10 cái", tip: "Khóa chặt cơ core" },
-            { name: "Russian Twist (Xoay người siết eo)", reps: "3 hiệp × 20 cái", tip: "Thu nhỏ vòng eo hai bên" }
-          ]
-        },
-        t6: {
-          title: "Thứ 6: Đốt mỡ tốc độ cao (HIIT Tabata - 30 phút)",
-          subtitle: "Đốt sạch năng lượng thừa tích tụ cả tuần",
-          exercises: [
-            { name: "Burpees (Bật nhảy hít đất)", reps: "4 hiệp (40s tập - 20s nghỉ)", tip: "Bài tập vua đốt mỡ" },
-            { name: "Mountain Climbers (Leo núi)", reps: "4 hiệp × 40 giây", tip: "Siết cứng bụng dưới" },
-            { name: "Squat Jumps (Bật nhảy tại chỗ)", reps: "4 hiệp × 12 cái", tip: "Tiêu hao calo cực khủng" },
-            { name: "Plank Jacks (Plank bật tách chân)", reps: "4 hiệp × 40 giây", tip: "Ổn định cơ bụng" }
-          ]
-        },
-        t7: {
-          title: "Thứ 7: Cardio Ngoài Trời & Siết Cơ Bụng (Outdoor Burn - 45 phút)",
-          subtitle: "Tiêu hao calo tuần, tăng sức bền tim phổi và đốt mỡ bụng cứng đầu",
-          exercises: [
-            { name: "Chạy bộ chậm hoặc Đi bộ dốc ngoài trời", reps: "35 - 40 phút", tip: "Duy trì nhịp tim Zone 2 để đốt mỡ tối đa" },
-            { name: "V-ups (Gập bụng chữ V)", reps: "3 hiệp × 15 cái", tip: "Siết chặt cơ bụng trên và dưới" },
-            { name: "Side Plank (Plank nghiêng)", reps: "3 hiệp × 30s/bên", tip: "Khóa chặt cơ liên sườn, thu gọn hông eo" },
-            { name: "Căng duỗi cơ chân và lưng dưới", reps: "10 phút", tip: "Phục hồi gân kheo và thắt lưng" }
-          ]
-        },
-        cn: {
-          title: "Chủ Nhật: Phục Hồi Toàn Diện & Chuẩn Bị Tuần Mới (Rest & Reload)",
-          subtitle: "Thả lỏng thần kinh, nạp lại năng lượng cho chu kỳ đốt mỡ tuần tới",
-          exercises: [
-            { name: "Đi bộ thư giãn nhẹ nhàng (Light Walk)", reps: "20 - 30 phút", tip: "Hít thở sâu, nạp oxy tươi sảng khoái" },
-            { name: "Giãn cơ Yoga sâu (Deep Stretching)", reps: "15 phút", tip: "Mở khớp háng, giãn cơ ngực và vai" },
-            { name: "Ngâm chân nước ấm trước khi ngủ", reps: "15 - 20 phút", tip: "Giảm phù nề, ngủ sâu để cơ thể tiết GH đốt mỡ" },
-            { name: "Meal Prep tuần mới (Ức gà / rau xanh / trứng)", reps: "30 phút", tip: "Chuẩn bị sẵn để không bị vỡ kế hoạch calo thâm hụt" }
-          ]
-        }
-      },
-      oanh: {
-        t2: {
-          title: "Thứ 2: Eo thon con kiến & Rãnh bụng 11 (35 phút)",
-          subtitle: "Thiết kế cho 1m55: Thắt nhỏ vòng eo, kéo dài tỷ lệ thân",
-          exercises: [
-            { name: "Khởi động vặn mình Pilates & xoay hông", reps: "5 phút", tip: "Làm mềm cơ liên sườn" },
-            { name: "Jumping Jacks (Nhảy nhẹ tăng nhịp tim)", reps: "3 hiệp × 40 cái", tip: "Đốt calo khởi động" },
-            { name: "Stomach Vacuum (Hóp thở sâu rút bụng)", reps: "4 hiệp × 20 giây", tip: "Bí quyết thắt nhỏ eo dưới 60cm" },
-            { name: "Plank tĩnh chống khuỷu tay", reps: "3 hiệp × 45 giây", tip: "Hóp chặt rốn sát cột sống" },
-            { name: "Russian Twist không tạ (Siết eo)", reps: "3 hiệp × 24 cái", tip: "Tạo rãnh bụng số 11 hai bên" },
-            { name: "Bicycle Crunches (Đạp xe trên không)", reps: "3 hiệp × 20 cái", tip: "Đánh tan mỡ bụng dưới ngồi nhiều" }
-          ]
-        },
-        t3: {
-          title: "Thứ 3: Chân thon & Mông quả đào (Tạo hiệu ứng chân dài)",
-          subtitle: "Nâng cao đỉnh mông, tuyệt đối không làm to bắp đùi/bắp chân",
-          exercises: [
-            { name: "Glute Bridge (Nằm nâng hông siết mông)", reps: "4 hiệp × 20 cái", tip: "Gồng chặt đỉnh mông 2 giây" },
-            { name: "Donkey Kicks (Đá lừa nâng cao mông)", reps: "3 hiệp × 15 cái/chân", tip: "Đẩy đỉnh mông cao giúp chân trông dài hơn" },
-            { name: "Fire Hydrant (Mở khớp hông siết hõm)", reps: "3 hiệp × 15 cái/chân", tip: "Lấp đầy hõm hông, thon gọn đùi ngoài" },
-            { name: "Sumo Squat không tạ (Xoay mũi chân 45°)", reps: "3 hiệp × 15 cái", tip: "Săn chắc đùi trong, không thô bắp chân" },
-            { name: "Calf Raises chậm (Nhón nhẹ gót chân)", reps: "3 hiệp × 25 cái", tip: "Giúp cổ chân và mắt cá thanh thoát" }
-          ]
-        },
-        t4: {
-          title: "Thứ 4: Đi bộ dốc & Giãn cơ Pilates (45 phút)",
-          subtitle: "Đốt mỡ vùng cứng & Kéo dài sợi cơ cho nữ 1m55",
-          exercises: [
-            { name: "Đi bộ dốc nhanh (Incline Walk)", reps: "35 phút", tip: "Đốt 250 kcal nhẹ nhàng, không to chân" },
-            { name: "Giãn cơ Yoga chân & thắt lưng", reps: "10 phút", tip: "Giúp cơ thon dài, không bị vón cục" },
-            { name: "Uống 1 ly nước chanh ấm / dưa chuột", reps: "1 ly lớn", tip: "Thải sạch muối ứ, mặt thon V-line" }
-          ]
-        },
-        t5: {
-          title: "Thứ 5: Bắp tay thon & Lưng thanh thoát (35 phút)",
-          subtitle: "Triệt tiêu mỡ nách và mỡ lưng sau áo lót",
-          exercises: [
-            { name: "Knee Push-ups (Hít đất quỳ gối nhẹ nhàng)", reps: "3 hiệp × 10 cái", tip: "Nâng cao vòng 1 tự nhiên" },
-            { name: "Arm Circles (Xoay tròn cánh tay Pilates)", reps: "3 hiệp × 40 vòng", tip: "Bắp tay thon nhỏ không bị nhão" },
-            { name: "Chair Dips sofa (Chống tay sau thon bắp)", reps: "3 hiệp × 12 cái", tip: "Hết mỡ cánh tay khi mặc áo sát nách" },
-            { name: "Plank Shoulder Taps (Chạm vai nhịp nhàng)", reps: "3 hiệp × 16 cái", tip: "Toàn thân săn chắc gọn gàng" }
-          ]
-        },
-        t6: {
-          title: "Thứ 6: HIIT Tabata Nữ Đốt Mỡ Cấp Tốc (30 phút)",
-          subtitle: "Đốt mỡ liên tục 24h sau tập, chạm nhanh mốc 44kg",
-          exercises: [
-            { name: "Mountain Climbers (Leo núi nhịp nhàng)", reps: "4 vòng (30s tập - 20s nghỉ)", tip: "Bụng phẳng lỳ không mỡ thừa" },
-            { name: "Skater Hops (Nhảy trượt băng nhẹ nhàng)", reps: "4 vòng (30s tập - 20s nghỉ)", tip: "Siết thon hông và đùi ngoài" },
-            { name: "High Knees (Nâng cao đùi đốt calo)", reps: "4 vòng (30s tập - 20s nghỉ)", tip: "Đẩy nhịp tim đốt mỡ thần tốc" },
-            { name: "Plank Jacks (Bật tách chân kiểm soát)", reps: "4 vòng (30s tập - 20s nghỉ)", tip: "Khóa chặt toàn bộ cơ thể" }
-          ]
-        },
-        t7: {
-          title: "Thứ 7: Cardio Thon Gọn & Đẩy Cao Đỉnh Mông (Burn & Shape - 40 phút)",
-          subtitle: "Thiết kế cho 1m55: Đốt mỡ gia tốc, nâng mông võng lưng tạo cảm giác chân dài",
-          exercises: [
-            { name: "Nhảy dây nhẹ nhàng hoặc Pogo Hops", reps: "4 vòng (40s nhảy - 20s nghỉ)", tip: "Kích hoạt hệ bạch huyết, giảm tích nước toàn thân" },
-            { name: "Pulsing Glute Bridge (Nâng hông nhấp đỉnh)", reps: "4 hiệp × 25 cái", tip: "Chỉ kích hoạt mông trên, đẩy mông cao mà đùi không to" },
-            { name: "Standing Side Leg Raise (Đứng đá chân ngang)", reps: "3 hiệp × 20 cái/chân", tip: "Lấp hõm mông hai bên, thon hông mặc váy body" },
-            { name: "Scissor Kicks (Nằm cắt kéo trên không)", reps: "4 hiệp × 30 giây", tip: "Rút mỡ bụng dưới phẳng lỳ, thon đùi trong" },
-            { name: "Stomach Vacuum (Thở sâu hóp bụng con kiến)", reps: "4 hiệp × 25 giây", tip: "Bí quyết ép eo dưới 58cm" }
-          ]
-        },
-        cn: {
-          title: "Chủ Nhật: Active Rest & Yoga Kéo Dài Sợi Cơ (Slimming Recovery)",
-          subtitle: "Thải sạch muối thừa xẹp bọng mặt, giãn dài cơ chân thanh thoát",
-          exercises: [
-            { name: "Đi dạo công viên thư giãn (8.000 bước)", reps: "40 phút", tip: "Đốt 200 kcal tự nhiên, thư thái tinh thần" },
-            { name: "Yoga Kéo Dài Cơ Chân (Lengthening Stretch)", reps: "15 phút", tip: "Kéo giãn cơ bắp chuối và gân kheo, chống thô chân" },
-            { name: "Ngâm chân thảo mộc / nước ấm", reps: "15 phút", tip: "Tăng tuần hoàn máu, xả nước phù nề mắt cá và bàn chân" },
-            { name: "Detox cần tây + dưa leo hoặc chanh ấm", reps: "1 ly lớn", tip: "Thanh lọc cơ thể, xả muối ứ tích tụ trong tuần" }
-          ]
-        }
-      }
-    };
-
-    function selectWorkoutDay(dayKey) {
-      const p = getCurProfile();
-      p.selectedWorkoutDay = dayKey;
-      document.querySelectorAll('.day-btn').forEach(btn => {
-        btn.className = "day-btn px-4 py-2 rounded-2xl bg-zinc-100 text-zinc-600 text-xs font-bold shrink-0 transition-all";
-      });
-      const activeBtn = document.getElementById("day-" + dayKey);
-      if (activeBtn) {
-        activeBtn.className = p.id === 'van'
-          ? "day-btn px-4 py-2 rounded-2xl bg-black text-white text-xs font-bold shrink-0 shadow-sm transition-all"
-          : "day-btn px-4 py-2 rounded-2xl bg-rose-500 text-white text-xs font-bold shrink-0 shadow-sm transition-all";
-      }
-      renderExerciseList();
-    }
-
-    function renderExerciseList() {
-      const p = getCurProfile();
-      const db = workoutDatabase[p.id] || workoutDatabase.van;
-      const plan = db[p.selectedWorkoutDay] || db.t2;
-      const container = document.getElementById('exercise-list');
-      
-      let html = "<div class='mb-2'>" +
-        "<h3 class='text-xs font-bold text-zinc-900'>" + plan.title + "</h3>" +
-        "<p class='text-[10px] text-zinc-500'>" + plan.subtitle + "</p>" +
-        "</div>";
-
-      plan.exercises.forEach((ex, idx) => {
-        const badgeColor = p.id === 'van' ? 'bg-zinc-200 text-zinc-800' : 'bg-rose-100 text-rose-800';
-        html += "<div class='bg-zinc-50 border border-zinc-100 rounded-2xl p-3 flex items-center justify-between hover:border-zinc-300 transition-all'>" +
-          "<div class='flex items-center gap-2.5'>" +
-          "<span class='w-5 h-5 rounded-full " + badgeColor + " text-[10px] font-extrabold flex items-center justify-center'>" + (idx + 1) + "</span>" +
-          "<div>" +
-          "<h5 class='text-xs font-bold text-zinc-900'>" + ex.name + "</h5>" +
-          "<p class='text-[10px] text-zinc-400'>" + ex.tip + "</p>" +
-          "</div>" +
-          "</div>" +
-          "<span class='text-[10px] font-bold text-zinc-900 bg-white px-2 py-0.5 rounded-full border border-zinc-200 shadow-2xs'>" + ex.reps + "</span>" +
-          "</div>";
-      });
-
-      container.innerHTML = html;
-      document.getElementById('timer-current-exercise').textContent = "Bài tập: " + (plan.exercises[1] ? plan.exercises[1].name : plan.exercises[0].name);
-    }
-
-    // Interval Workout Timer
-    let timerSeconds = 45;
-    let timerInterval = null;
-    let timerRunning = false;
-
-    function toggleWorkoutTimer() {
-      if (timerRunning) {
-        clearInterval(timerInterval);
-        timerRunning = false;
-        document.getElementById('timer-btn-text').textContent = "Tiếp tục";
-        document.getElementById('timer-phase').textContent = "Tạm dừng";
-        document.getElementById('timer-phase').className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 uppercase";
-      } else {
-        timerRunning = true;
-        document.getElementById('timer-btn-text').textContent = "Tạm dừng";
-        document.getElementById('timer-phase').textContent = "Đang tập (Work)";
-        document.getElementById('timer-phase').className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 uppercase";
-
-        timerInterval = setInterval(() => {
-          if (timerSeconds > 0) {
-            timerSeconds--;
-            updateTimerDisplay();
-          } else {
-            clearInterval(timerInterval);
-            timerRunning = false;
-            playBeep();
-            document.getElementById('timer-phase').textContent = "Xong hiệp!";
-            document.getElementById('timer-phase').className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 uppercase";
-            document.getElementById('timer-btn-text').textContent = "Hiệp tiếp theo";
-            timerSeconds = 45;
-          }
-        }, 1000);
-      }
-    }
-
-    function resetWorkoutTimer() {
-      clearInterval(timerInterval);
-      timerRunning = false;
-      timerSeconds = 45;
-      updateTimerDisplay();
-      document.getElementById('timer-btn-text').textContent = "Bắt đầu tập";
-      document.getElementById('timer-phase').textContent = "Sẵn sàng";
-      document.getElementById('timer-phase').className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-emerald-400 uppercase";
-    }
-
-    function updateTimerDisplay() {
-      const mins = Math.floor(timerSeconds / 60);
-      const secs = timerSeconds % 60;
-      document.getElementById('timer-display').textContent = (mins.toString().padStart(2, '0')) + ":" + (secs.toString().padStart(2, '0'));
-    }
-
-    function playBeep() {
-      try {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.25);
-      } catch(e) {}
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('toast-msg');
-      toast.querySelector('span').textContent = msg;
-      toast.classList.remove('opacity-0');
-      toast.classList.add('opacity-100', '-translate-y-1');
-      setTimeout(() => {
-        toast.classList.remove('opacity-100', '-translate-y-1');
-        toast.classList.add('opacity-0');
-      }, 2300);
-    }
-
-    // EVALUATION OVERVIEW POPULATOR (Updates both the Inline Card & the Fullscreen Modal)
-    function updateEvaluationOverviewUI() {
-      const p = getCurProfile();
-      const isVan = p.id === 'van';
-
-      // Inline Card Header (Compact & Sleek)
-      document.getElementById('eval-card-avatar').textContent = p.shortName.charAt(0);
-      document.getElementById('eval-card-avatar').className = isVan 
-        ? "w-6 h-6 rounded-full bg-white text-black text-[10px] font-black flex items-center justify-center shrink-0" 
-        : "w-6 h-6 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shrink-0";
-
-      document.getElementById('eval-card-title').textContent = isVan
-        ? "Chỉ số: Lương Anh Văn (1m71)"
-        : "Chỉ số: Đào Phương Oanh (1m55)";
-      
-      const tagEl = document.getElementById('eval-card-tag');
-      tagEl.textContent = isVan ? "Giảm 62kg (60N)" : "Siết 44kg (30N)";
-      tagEl.className = isVan 
-        ? "text-[8.5px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0 whitespace-nowrap" 
-        : "text-[8.5px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 shrink-0 whitespace-nowrap";
-
-      document.getElementById('eval-card-quick-metrics').textContent = isVan 
-        ? "BMI 23.6 ➔ 21.2 • 1.550 kcal • 2.8L nước" 
-        : "BMI 21.6 ➔ 18.3 • 1.200 kcal • 2.2L nước";
-
-      // Modal Header
-      document.getElementById('eval-modal-name').textContent = p.name + " (" + (isVan ? "Nam • 26 tuổi • Chiều cao: 1m71" : "Nữ • 25 tuổi • Chiều cao: 1m55") + ")";
-      const modalAvatar = document.getElementById('eval-modal-avatar');
-      modalAvatar.textContent = p.shortName.charAt(0);
-      modalAvatar.className = isVan 
-        ? "w-7 h-7 rounded-full bg-black text-white text-xs font-black flex items-center justify-center" 
-        : "w-7 h-7 rounded-full bg-rose-500 text-white text-xs font-black flex items-center justify-center";
-
-      if (isVan) {
-        // Numbers
-        document.getElementById('card-bmi-val').textContent = "23.6";
-        document.getElementById('eval-bmi-val').textContent = "23.6";
-        document.getElementById('card-bmi-status').textContent = "Cận thừa cân";
-        document.getElementById('eval-bmi-status').textContent = "Cận thừa cân (Skinny-fat)";
-        document.getElementById('card-bmi-status').className = "text-[8px] font-bold text-amber-400 block mt-0.5";
-        document.getElementById('eval-bmi-status').className = "text-[9px] font-bold text-amber-600 block mt-0.5";
-
-        document.getElementById('card-bmr-val').textContent = "1.630";
-        document.getElementById('eval-bmr-val').textContent = "1.630";
-
-        document.getElementById('card-tdee-val').textContent = "1.980";
-        document.getElementById('eval-tdee-val').textContent = "1.980";
-
-        document.getElementById('card-target-cal').textContent = "1.550";
-        document.getElementById('eval-target-cal').textContent = "1.550";
-
-        document.getElementById('card-cal-diff').textContent = "Thâm hụt -430";
-        document.getElementById('eval-cal-diff').textContent = "Thâm hụt -430";
-
-        document.getElementById('card-water-val').textContent = "2.8L";
-        document.getElementById('eval-water-val').textContent = "2.8L";
-        document.getElementById('card-water-sub').textContent = "Tiêu phù nề";
-        document.getElementById('eval-water-sub').textContent = "Tiêu phù nề";
-
-        document.getElementById('card-weight-goal').textContent = "-7.0 kg";
-        document.getElementById('eval-weight-goal').textContent = "-7.0 kg";
-
-        document.getElementById('card-days-goal').textContent = "60 ngày";
-        document.getElementById('eval-days-goal').textContent = "Lộ trình 60 ngày";
-
-        // Diagnosis
-        const diagHtml = 
-          "<p>• <b>Thể trạng Skinny-Fat văn phòng:</b> Cao 1m71, khung người ít cơ, tỷ lệ mỡ nội tạng cao tích tụ ở <b>bụng dưới</b> do ngồi máy tính 8-10 tiếng/ngày.</p>" +
-          "<p>• <b>Mặt tích nước (Puffy Face):</b> Do ăn gia vị mặn nhiều natri, uống thiếu nước lọc, thức khuya làm tăng hormone Cortisol gây sưng mặt.</p>" +
-          "<p>• <b>Chiến lược cốt lõi:</b> <b>KHÔNG NHỊN ĐÓI</b>. Ăn đủ 120g protein để giữ cơ bắp, tập kháng lực tại nhà 4 buổi/tuần và uống đủ 2.8L nước lọc để thon gọn mặt sau 10-14 ngày.</p>";
-        document.getElementById('card-diagnosis-content').innerHTML = diagHtml;
-        document.getElementById('eval-diagnosis-content').innerHTML = diagHtml;
-
-        // Phases
-        const phasesCardHtml = 
-          "<div class='p-2 rounded-xl bg-zinc-900 border border-zinc-800'>" +
-            "<div class='flex items-center justify-between text-[10.5px] font-bold text-white mb-0.5'><span>GĐ 1: Xả nước & Thon mặt (Tuần 1-2)</span><span class='text-emerald-400'>-1.5kg</span></div>" +
-            "<p class='text-[9.5px] text-zinc-400'>Cắt giảm gia vị mặn, uống đủ 2.8L nước lọc, ngủ trước 23h30. Mặt thon gọn rõ rệt.</p>" +
-          "</div>" +
-          "<div class='p-2 rounded-xl bg-zinc-900 border border-zinc-800'>" +
-            "<div class='flex items-center justify-between text-[10.5px] font-bold text-white mb-0.5'><span>GĐ 2: Siết mỡ bụng dưới (Tuần 3-6)</span><span class='text-emerald-400'>-3.5kg</span></div>" +
-            "<p class='text-[9.5px] text-zinc-400'>Giữ chuẩn 1.550 kcal, tập đều 4 bài bụng/kháng lực và đi bộ 8.000 bước/ngày.</p>" +
-          "</div>" +
-          "<div class='p-2 rounded-xl bg-zinc-900 border border-zinc-800'>" +
-            "<div class='flex items-center justify-between text-[10.5px] font-bold text-white mb-0.5'><span>GĐ 3: Về đích 62kg & Săn chắc (Tuần 7-9)</span><span class='text-emerald-400'>-2.0kg</span></div>" +
-            "<p class='text-[9.5px] text-zinc-400'>Bụng phẳng, săn cơ toàn thân, tạo lối sống kỷ luật duy trì vĩnh viễn.</p>" +
-          "</div>";
-        document.getElementById('card-phases-container').innerHTML = phasesCardHtml;
-
-        const phasesModalHtml = 
-          "<div class='p-2.5 rounded-xl bg-zinc-50 border border-zinc-100'>" +
-            "<div class='flex items-center justify-between text-[11px] font-bold text-zinc-900 mb-0.5'><span>Giai đoạn 1: Xả nước & Thon mặt (Tuần 1 - 2)</span><span class='text-emerald-600'>-1.5kg</span></div>" +
-            "<p class='text-[10px] text-zinc-500'>Cắt giảm gia vị mặn, uống đủ 2.8L nước lọc, ngủ trước 23h30. Mặt sẽ gọn rõ rệt sau 10 ngày.</p>" +
-          "</div>" +
-          "<div class='p-2.5 rounded-xl bg-zinc-50 border border-zinc-100'>" +
-            "<div class='flex items-center justify-between text-[11px] font-bold text-zinc-900 mb-0.5'><span>Giai đoạn 2: Siết mỡ bụng dưới (Tuần 3 - 6)</span><span class='text-emerald-600'>-3.5kg</span></div>" +
-            "<p class='text-[10px] text-zinc-500'>Duy trì đều đặn 1.550 kcal, tập đều 4 bài bụng/kháng lực và tích cực đi bộ 8.000 bước/ngày.</p>" +
-          "</div>" +
-          "<div class='p-2.5 rounded-xl bg-zinc-50 border border-zinc-100'>" +
-            "<div class='flex items-center justify-between text-[11px] font-bold text-zinc-900 mb-0.5'><span>Giai đoạn 3: Về đích 62kg & Săn chắc cơ (Tuần 7 - 9)</span><span class='text-emerald-600'>-2.0kg</span></div>" +
-            "<p class='text-[10px] text-zinc-500'>Cơ bụng phẳng lì, người săn gọn, thiết lập thói quen ăn uống lành mạnh duy trì vĩnh viễn.</p>" +
-          "</div>";
-        document.getElementById('eval-phases-container').innerHTML = phasesModalHtml;
-
-        // Rules
-        const rulesHtml = 
-          "<li>Ăn theo thứ tự: <b>Rau xanh ➔ Thịt/Cá ➔ Cơm/Khoai</b> để hạ đường huyết chống tích mỡ.</li>" +
-          "<li>Cắt bỏ 100% nước ngọt, trà sữa, bánh ngọt; hạn chế tối đa rượu bia.</li>" +
-          "<li>Đi bộ tối thiểu <b>8.000 bước/ngày</b> (đứng dậy sau mỗi 45 phút ngồi làm việc).</li>" +
-          "<li>Uống 1 cốc nước ấm lớn ngay sau khi ngủ dậy và trước các bữa ăn 15 phút.</li>";
-        document.getElementById('card-rules-list').innerHTML = rulesHtml;
-        document.getElementById('eval-rules-list').innerHTML = rulesHtml;
-
-      } else {
-        // OANH (1m55, 52kg ➔ 44kg)
-        // BMI = 52 / (1.55)^2 = 21.6 (Cân đối ➔ Siết chuẩn Idol 18.3 khi về 44kg)
-        document.getElementById('card-bmi-val').textContent = "21.6";
-        document.getElementById('eval-bmi-val').textContent = "21.6";
-        document.getElementById('card-bmi-status').textContent = "Siết Idol 18.3";
-        document.getElementById('eval-bmi-status').textContent = "Cân đối ➔ Siết chuẩn Idol (18.3)";
-        document.getElementById('card-bmi-status').className = "text-[8px] font-bold text-rose-400 block mt-0.5";
-        document.getElementById('eval-bmi-status').className = "text-[9px] font-bold text-rose-500 block mt-0.5";
-
-        // BMR Mifflin-St Jeor: 10*52 + 6.25*155 - 5*25 - 161 = 1.205 kcal
-        document.getElementById('card-bmr-val').textContent = "1.205";
-        document.getElementById('eval-bmr-val').textContent = "1.205";
-
-        // TDEE = 1.205 * 1.375 = 1.650 kcal
-        document.getElementById('card-tdee-val').textContent = "1.650";
-        document.getElementById('eval-tdee-val').textContent = "1.650";
-
-        // Target Calories = 1.200 kcal
-        document.getElementById('card-target-cal').textContent = "1.200";
-        document.getElementById('eval-target-cal').textContent = "1.200";
-
-        document.getElementById('card-cal-diff').textContent = "Thâm hụt -450";
-        document.getElementById('eval-cal-diff').textContent = "Thâm hụt -450";
-
-        document.getElementById('card-water-val').textContent = "2.2L";
-        document.getElementById('eval-water-val').textContent = "2.2L";
-        document.getElementById('card-water-sub').textContent = "Thải muối & mỡ";
-        document.getElementById('eval-water-sub').textContent = "Thải muối & mỡ thừa";
-
-        document.getElementById('card-weight-goal').textContent = "-8.0 kg";
-        document.getElementById('eval-weight-goal').textContent = "-8.0 kg";
-
-        document.getElementById('card-days-goal').textContent = "30 ngày";
-        document.getElementById('eval-days-goal').textContent = "Cấp tốc 30 ngày";
-
-        // Diagnosis tailored specifically for height 1m55
-        const diagHtml = 
-          "<p>• <b>Thể trạng & Đặc thù chiều cao 1m55:</b> Với chiều cao 1m55 và cân nặng 52kg, chỉ số BMI hiện tại là <b>21.6</b> (thuộc ngưỡng cân đối chuẩn châu Á). Tuy nhiên, ở phom người 1m55, chiều dài đôi chân khiêm tốn nên khi có mỡ thừa ở <b>bụng dưới, bắp đùi trong và bắp tay</b>, vóc dáng sẽ dễ bị cảm giác tròn người và thấp đi.</p>" +
-          "<p>• <b>Mục tiêu 52kg ➔ 44kg (BMI 18.3 - Chuẩn Idol):</b> Mức 44kg là 'tỷ lệ vàng' cho nữ 1m55 với phom dáng 'mình hạc sương mai', vòng eo con kiến dưới 60cm. Khi đạt 44kg, tỷ lệ thân trên - thân dưới trở nên thanh thoát, tạo hiệu ứng thị giác chân trông dài thêm 3 - 5cm.</p>" +
-          "<p>• <b>Chiến lược cốt lõi cho 1m55:</b> Tuyệt đối <b>KHÔNG TẬP TẠ NẶNG</b> (tránh làm to đùi/bắp chân). Tập trung bài tập <i>Pilates</i> thon dài dải cơ (lean muscle), bài tập thở <i>Stomach Vacuum</i> thắt nhỏ eo, và động tác nâng mông cao (Glute Bridge, Donkey Kicks) để đẩy đỉnh mông lên cao tạo đường cong S-line quyến rũ.</p>";
-        document.getElementById('card-diagnosis-content').innerHTML = diagHtml;
-        document.getElementById('eval-diagnosis-content').innerHTML = diagHtml;
-
-        // Phases tailored for 1m55
-        const phasesCardHtml = 
-          "<div class='p-2 rounded-xl bg-zinc-900 border border-zinc-800'>" +
-            "<div class='flex items-center justify-between text-[10.5px] font-bold text-white mb-0.5'><span>GĐ 1: Xả nước ứ, thon mặt & xẹp bụng (Ngày 1-10)</span><span class='text-rose-400'>-3.0kg</span></div>" +
-            "<p class='text-[9.5px] text-zinc-400'>Cắt gia vị mặn, uống 2.2L nước ấm. Bụng xẹp phẳng, đường nét cằm V-line lộ rõ (52kg ➔ 49kg).</p>" +
-          "</div>" +
-          "<div class='p-2 rounded-xl bg-zinc-900 border border-zinc-800'>" +
-            "<div class='flex items-center justify-between text-[10.5px] font-bold text-white mb-0.5'><span>GĐ 2: Đốt mỡ đùi & Nâng cao cơ mông (Ngày 11-20)</span><span class='text-rose-400'>-2.5kg</span></div>" +
-            "<p class='text-[9.5px] text-zinc-400'>Pilates thon chân + Cardio Tabata 35p không tạ. Nâng cao mông tạo hiệu ứng chân dài (49kg ➔ 46.5kg).</p>" +
-          "</div>" +
-          "<div class='p-2 rounded-xl bg-zinc-900 border border-zinc-800'>" +
-            "<div class='flex items-center justify-between text-[10.5px] font-bold text-white mb-0.5'><span>GĐ 3: Siết eo con kiến & Chạm mốc 44kg (Ngày 21-30)</span><span class='text-rose-400'>-2.5kg</span></div>" +
-            "<p class='text-[9.5px] text-zinc-400'>Khóa rãnh bụng số 11, bắp chân nuột nà, đạt chuẩn phom Idol 1m55 - 44kg thanh thoát (46.5kg ➔ 44kg).</p>" +
-          "</div>";
-        document.getElementById('card-phases-container').innerHTML = phasesCardHtml;
-
-        const phasesModalHtml = 
-          "<div class='p-2.5 rounded-xl bg-rose-50/70 border border-rose-100'>" +
-            "<div class='flex items-center justify-between text-[11px] font-bold text-rose-900 mb-0.5'><span>Giai đoạn 1: Xả nước ứ, thon mặt & xẹp bụng (Ngày 1 - 10)</span><span class='text-rose-600'>-3.0kg</span></div>" +
-            "<p class='text-[10px] text-zinc-500'>Cắt hoàn toàn đường & gia vị mặn, uống 2.2L nước ấm. Bụng xẹp phẳng và khuôn mặt thon gọn V-line rõ rệt.</p>" +
-          "</div>" +
-          "<div class='p-2.5 rounded-xl bg-rose-50/70 border border-rose-100'>" +
-            "<div class='flex items-center justify-between text-[11px] font-bold text-rose-900 mb-0.5'><span>Giai đoạn 2: Đốt mỡ đùi trong & Nâng cơ mông quả đào (Ngày 11 - 20)</span><span class='text-rose-600'>-2.5kg</span></div>" +
-            "<p class='text-[10px] text-zinc-500'>Tập trung Glute Bridge, Donkey Kicks và Cardio Tabata 35p không tạ. Nâng cao mông giúp đôi chân trông dài hơn hẳn.</p>" +
-          "</div>" +
-          "<div class='p-2.5 rounded-xl bg-rose-50/70 border border-rose-100'>" +
-            "<div class='flex items-center justify-between text-[11px] font-bold text-rose-900 mb-0.5'><span>Giai đoạn 3: Khóa rãnh bụng số 11 & Chạm mốc 44kg (Ngày 21 - 30)</span><span class='text-rose-600'>-2.5kg</span></div>" +
-            "<p class='text-[10px] text-zinc-500'>Thu nhỏ vòng eo con kiến dưới 60cm, bắp chân thanh thoát và giữ vững chuẩn vóc dáng idol mình hạc sương mai.</p>" +
-          "</div>";
-        document.getElementById('eval-phases-container').innerHTML = phasesModalHtml;
-
-        // Rules tailored for Oanh 1m55
-        const rulesHtml = 
-          "<li><b>Cắt tinh bột hoàn toàn sau 18:30:</b> Bữa tối chỉ ăn salad ức gà/tôm/đậu phụ và canh rau mát.</li>" +
-          "<li>Uống đủ <b>2.0 - 2.2 lít nước lọc</b> mỗi ngày (uống từng ngụm nhỏ rải đều trong ngày).</li>" +
-          "<li>Thực hiện <b>Stomach Vacuum (hóp thở cơ hoành)</b> 4 hiệp mỗi sáng để thắt nhỏ vòng eo con kiến.</li>" +
-          "<li>Đi bộ tối thiểu <b>10.000 bước/ngày</b> để tăng tiêu hao mỡ thừa mà không bị thô bắp chân.</li>" +
-          "<li>Không nhịn đói dưới 1.000 kcal để bảo toàn chu kỳ kinh nguyệt và giúp da dẻ luôn hồng hào.</li>";
-        document.getElementById('card-rules-list').innerHTML = rulesHtml;
-        document.getElementById('eval-rules-list').innerHTML = rulesHtml;
-      }
-    }
-
-    function openEvaluationModal() {
-      updateEvaluationOverviewUI();
-      document.getElementById('eval-modal').classList.remove('hidden');
-    }
-
-    function closeEvaluationModal() {
-      document.getElementById('eval-modal').classList.add('hidden');
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      loadSavedMultiProfiles();
-      applyProfileUI();
-      switchTab('analytics');
-    });
-  </script>
+  <!-- ================================================================== -->
+  <!-- TOPIC DEEP-DIVE MODAL (Responsive Drawer / Centered Sheet)         -->
+  <!-- ================================================================== -->
+  <div id="topic-modal" class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end lg:items-center justify-center lg:p-6 hidden" onclick="if(event.target === this) closeTopicModal()">
+    <div class="w-full lg:max-w-4xl max-h-[92vh] bg-white rounded-t-[32px] lg:rounded-[32px] shadow-2xl flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 lg:px-7 py-4 border-b border-zinc-100 flex items-start justify-between gap-3 shrink-0 bg-white">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 mb-1 flex-wrap">
+            <span id="modal-topic-domain" class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-zinc-900 text-white">Modern C++</span>
+            <span id="modal-topic-level" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70">Senior</span>
+            <span id="modal-topic-time" class="text-[10px] font-semibold text-zinc-400">⏱ 4 phút</span>
+          </div>
+          <h3 id="modal-topic-title" class="text-base lg:text-xl font-extrabold text-zinc-950 tracking-tight leading-snug"></h3>
+        </div>
+        <button onclick="closeTopicModal()" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-600 font-bold text-sm shrink-0">✕</button>
+      </div>
+
+      <!-- Modal Scrollable Content -->
+      <div class="flex-1 overflow-y-auto px-5 lg:px-7 py-5 space-y-5">
+        <!-- TL;DR Box -->
+        <div class="bg-zinc-900 text-white rounded-2xl p-4">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 block mb-1">💡 TÓM TẮT CỐT LÕI (TL;DR)</span>
+          <p id="modal-topic-tldr" class="text-xs lg:text-sm text-zinc-200 leading-relaxed"></p>
+        </div>
+
+        <!-- Visual Architecture SVG Diagram -->
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block mb-2">1. SƠ ĐỒ KIẾN TRÚC TRỰC QUAN</span>
+          <div id="modal-topic-diagram" class="w-full overflow-x-auto rounded-2xl border border-zinc-200/70 bg-white p-1"></div>
+        </div>
+
+        <!-- Real-world Code / Command Snippet -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">2. CODE &amp; LỆNH THỰC CHIẾN</span>
+            <button onclick="copyModalCode()" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-700 transition-all">📋 Copy</button>
+          </div>
+          <pre class="bg-zinc-950 text-zinc-100 rounded-2xl p-4 overflow-x-auto text-[11.5px] lg:text-xs font-mono leading-relaxed"><code id="modal-topic-code"></code></pre>
+        </div>
+
+        <!-- Senior Pitfalls & Trade-offs -->
+        <div class="bg-amber-50/70 border border-amber-200/70 rounded-2xl p-4">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800 block mb-2">3. BẪY PHỎNG VẤN &amp; KINH NGHIỆM SENIOR (PITFALLS)</span>
+          <ul id="modal-topic-pitfalls" class="rich-text text-xs lg:text-[13px] text-amber-950 space-y-2 pl-4 list-disc leading-relaxed"></ul>
+        </div>
+
+        <!-- Personal Quick Notes -->
+        <div class="bg-zinc-50 border border-zinc-200/70 rounded-2xl p-4">
+          <label for="modal-topic-note" class="text-[10px] font-bold uppercase tracking-wider text-zinc-500 block mb-1.5">4. GHI CHÚ CÁ NHÂN CỦA BẠN (TỰ ĐỘNG LƯU)</label>
+          <textarea id="modal-topic-note" rows="2" oninput="saveTopicNote(this.value)" placeholder="Ghi lại ví dụ từ dự án thực tế của bạn để trả lời phỏng vấn tự nhiên hơn..." class="w-full bg-white border border-zinc-200 rounded-xl p-2.5 text-xs text-zinc-800 outline-none focus:border-zinc-400"></textarea>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 lg:px-7 py-3.5 border-t border-zinc-100 bg-white flex items-center justify-between gap-3 shrink-0">
+        <button onclick="closeTopicModal()" class="px-4 py-2.5 rounded-full bg-zinc-100 hover:bg-zinc-200 text-xs font-bold text-zinc-700 transition-all">Đóng</button>
+        <button id="modal-topic-master-btn" onclick="toggleCurrentTopicMastered()" class="px-5 py-2.5 rounded-full bg-zinc-950 hover:bg-black text-white text-xs font-bold shadow-md transition-all flex items-center gap-1.5">
+          <span>✓ Đánh dấu đã nắm vững</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- SETTINGS & PROGRESS MANAGEMENT MODAL                               -->
+  <!-- ================================================================== -->
+  <div id="settings-modal" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 hidden" onclick="if(event.target === this) closeSettingsModal()">
+    <div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-zinc-100 pb-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-zinc-900">Quản lý tiến độ học tập</h3>
+          <p class="text-[11px] text-zinc-400">Dữ liệu lưu cục bộ trên trình duyệt (LocalStorage)</p>
+        </div>
+        <button onclick="closeSettingsModal()" class="w-7 h-7 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-600 font-bold text-xs">✕</button>
+      </div>
+
+      <div class="space-y-2.5">
+        <button onclick="exportProgress()" class="w-full py-2.5 rounded-xl bg-zinc-900 text-white text-xs font-bold hover:bg-black transition-all">
+          📤 Xuất file backup tiến độ (.json)
+        </button>
+        <label class="w-full py-2.5 rounded-xl bg-zinc-100 text-zinc-800 text-xs font-bold hover:bg-zinc-200 transition-all flex items-center justify-center cursor-pointer">
+          📥 Nhập file backup (.json)
+          <input type="file" accept=".json" onchange="importProgress(event)" class="hidden" />
+        </label>
+        <button onclick="resetAllProgress()" class="w-full py-2 text-[11px] text-rose-500 font-bold hover:underline pt-2">
+          Đặt lại toàn bộ tiến độ về 0%
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-msg" class="fixed top-5 left-1/2 -translate-x-1/2 bg-zinc-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl opacity-0 pointer-events-none transition-all duration-300 z-[60] flex items-center gap-2">
+    <span id="toast-text">✓ Đã lưu tiến độ!</span>
+  </div>
+
+  <!-- MODULAR DATA & APPLICATION LOGIC -->
+  <script src="./data/topics_cpp.js"></script>
+  <script src="./data/topics_linux.js"></script>
+  <script src="./data/topics_automotive.js"></script>
+  <script src="./data/topics_systems.js"></script>
+  <script src="./data/interview_qa.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
