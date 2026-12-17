@@ -391,7 +391,7 @@ function renderTopics() {
     if (topicDomainFilter !== "all" && t.domain !== topicDomainFilter) return false;
     if (globalSearchQuery) {
       const secText = (t.sections || []).map((s) => `${s.title} ${s.body || ""} ${(s.points || []).join(" ")}`).join(" ");
-      const hay = `${t.title} ${t.subtitle} ${t.tldr} ${t.domainLabel} ${t.code} ${secText}`.toLowerCase();
+      const hay = `${t.title} ${t.subtitle} ${t.tldr} ${t.domainLabel} ${t.code || ""} ${t.markdown || ""} ${secText}`.toLowerCase();
       if (!hay.includes(globalSearchQuery)) return false;
     }
     return true;
@@ -440,61 +440,160 @@ function openTopicModal(topicId) {
   document.getElementById("modal-topic-time").textContent = `⏱ ${topic.readTime}`;
   document.getElementById("modal-topic-title").textContent = topic.title;
   document.getElementById("modal-topic-tldr").innerHTML = formatRichText(topic.tldr);
-  document.getElementById("modal-topic-diagram").innerHTML = topic.diagram;
 
-  // Render Detailed Concept-by-Concept Lesson Sections
+  // Diagram (optional)
+  const diagWrap = document.getElementById("modal-topic-diagram-wrap");
+  const diagEl = document.getElementById("modal-topic-diagram");
+  if (topic.diagram && topic.diagram.trim()) {
+    diagWrap.classList.remove("hidden");
+    diagEl.innerHTML = topic.diagram;
+  } else {
+    diagWrap.classList.add("hidden");
+    diagEl.innerHTML = "";
+  }
+
+  // Full Textbook Markdown Rendering (with Mermaid + Callouts + TOC)
+  const mdWrap = document.getElementById("modal-topic-markdown-wrap");
+  const mdEl = document.getElementById("modal-topic-markdown");
   const secWrap = document.getElementById("modal-topic-sections-wrap");
   const secEl = document.getElementById("modal-topic-sections");
-  if (secWrap && secEl) {
-    if (topic.sections && topic.sections.length > 0) {
-      secWrap.classList.remove("hidden");
-      secEl.innerHTML = topic.sections.map((sec, idx) => `
-        <div class="bg-zinc-50 border border-zinc-200/70 rounded-2xl p-4 space-y-2.5">
-          <div class="flex items-center gap-2">
-            <span class="w-5 h-5 rounded-full bg-zinc-900 text-white text-[10px] font-extrabold flex items-center justify-center shrink-0">${idx + 1}</span>
-            <h4 class="text-xs lg:text-sm font-extrabold text-zinc-950 tracking-tight">${escapeHtml(sec.title)}</h4>
-          </div>
-          ${sec.body ? `<p class="rich-text text-xs lg:text-[13px] text-zinc-700 leading-relaxed">${formatRichText(sec.body)}</p>` : ""}
-          ${sec.points && sec.points.length > 0 ? `
-            <ul class="rich-text text-xs lg:text-[13px] text-zinc-700 space-y-1.5 pl-4 list-disc leading-relaxed">
-              ${sec.points.map((pt) => `<li>${formatRichText(pt)}</li>`).join("")}
-            </ul>
-          ` : ""}
-          ${sec.table ? `
-            <div class="overflow-x-auto rounded-xl border border-zinc-200 bg-white mt-2">
-              <table class="w-full text-left border-collapse text-[11.5px] lg:text-xs">
-                <thead>
-                  <tr class="bg-zinc-100/90 border-b border-zinc-200">
-                    ${sec.table.headers.map((h) => `<th class="py-2 px-3 text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 whitespace-nowrap">${escapeHtml(h)}</th>`).join("")}
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-zinc-100">
-                  ${sec.table.rows.map((r) => `
-                    <tr class="hover:bg-zinc-50/70">
-                      ${r.map((c, ci) => `<td class="py-2 px-3 ${ci === 0 ? "font-bold text-zinc-950 whitespace-nowrap" : "text-zinc-700"} rich-text">${formatRichText(c)}</td>`).join("")}
-                    </tr>
-                  `).join("")}
-                </tbody>
-              </table>
+  const tocList = document.getElementById("modal-toc-list");
+
+  if (topic.markdown && topic.markdown.trim() && typeof marked !== "undefined") {
+    mdWrap.classList.remove("hidden");
+    secWrap.classList.add("hidden");
+    secEl.innerHTML = "";
+
+    mdEl.innerHTML = marked.parse(topic.markdown);
+
+    // Style GitHub-style Callouts (> [!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION])
+    mdEl.querySelectorAll("blockquote").forEach((bq) => {
+      const txt = bq.innerHTML;
+      const m = txt.match(/\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]/i);
+      if (m) {
+        const kind = m[1].toLowerCase();
+        bq.classList.add(`callout-${kind}`);
+        const labels = { note: "ℹ️ NOTE", tip: "💡 TIP", important: "📌 IMPORTANT", warning: "⚠️ WARNING", caution: "🚨 CAUTION" };
+        bq.innerHTML = txt.replace(/\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(<br\s*\/?>)?/i, `<strong class="block mb-1 text-[11px] uppercase tracking-wider">${labels[kind]}</strong>`);
+      }
+    });
+
+    // Convert ```mermaid code blocks into live Mermaid containers
+    const mermaidBlocks = [];
+    mdEl.querySelectorAll("pre > code.language-mermaid").forEach((codeEl) => {
+      const pre = codeEl.parentElement;
+      const box = document.createElement("div");
+      box.className = "mermaid-box";
+      const div = document.createElement("div");
+      div.className = "mermaid";
+      div.textContent = codeEl.textContent;
+      box.appendChild(div);
+      pre.replaceWith(box);
+      mermaidBlocks.push(div);
+    });
+
+    if (mermaidBlocks.length > 0 && typeof mermaid !== "undefined") {
+      try {
+        mermaid.run({ nodes: mermaidBlocks });
+      } catch (e) {
+        console.warn("Mermaid render warning:", e);
+      }
+    }
+
+    // Build Sticky Table of Contents from H2 headings
+    const h2s = Array.from(mdEl.querySelectorAll("h2"));
+    if (tocList) {
+      tocList.innerHTML = h2s.map((h, i) => {
+        const hid = `lesson-h2-${i}`;
+        h.id = hid;
+        return `<button onclick="scrollModalTo('${hid}')" class="w-full text-left px-2.5 py-1.5 rounded-xl text-[11.5px] font-semibold text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-950 transition-all truncate">${escapeHtml(h.textContent)}</button>`;
+      }).join("");
+    }
+  } else {
+    mdWrap.classList.add("hidden");
+    mdEl.innerHTML = "";
+    if (secWrap && secEl) {
+      if (topic.sections && topic.sections.length > 0) {
+        secWrap.classList.remove("hidden");
+        secEl.innerHTML = topic.sections.map((sec, idx) => `
+          <div id="lesson-sec-${idx}" class="bg-zinc-50 border border-zinc-200/70 rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-zinc-900 text-white text-[10px] font-extrabold flex items-center justify-center shrink-0">${idx + 1}</span>
+              <h4 class="text-xs lg:text-sm font-extrabold text-zinc-950 tracking-tight">${escapeHtml(sec.title)}</h4>
             </div>
-          ` : ""}
-        </div>
-      `).join("");
-    } else {
-      secWrap.classList.add("hidden");
-      secEl.innerHTML = "";
+            ${sec.body ? `<p class="rich-text text-xs lg:text-[13px] text-zinc-700 leading-relaxed">${formatRichText(sec.body)}</p>` : ""}
+            ${sec.points && sec.points.length > 0 ? `
+              <ul class="rich-text text-xs lg:text-[13px] text-zinc-700 space-y-1.5 pl-4 list-disc leading-relaxed">
+                ${sec.points.map((pt) => `<li>${formatRichText(pt)}</li>`).join("")}
+              </ul>
+            ` : ""}
+            ${sec.table ? `
+              <div class="overflow-x-auto rounded-xl border border-zinc-200 bg-white mt-2">
+                <table class="w-full text-left border-collapse text-[11.5px] lg:text-xs">
+                  <thead>
+                    <tr class="bg-zinc-100/90 border-b border-zinc-200">
+                      ${sec.table.headers.map((h) => `<th class="py-2 px-3 text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 whitespace-nowrap">${escapeHtml(h)}</th>`).join("")}
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-zinc-100">
+                    ${sec.table.rows.map((r) => `
+                      <tr class="hover:bg-zinc-50/70">
+                        ${r.map((c, ci) => `<td class="py-2 px-3 ${ci === 0 ? "font-bold text-zinc-950 whitespace-nowrap" : "text-zinc-700"} rich-text">${formatRichText(c)}</td>`).join("")}
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            ` : ""}
+          </div>
+        `).join("");
+        if (tocList) {
+          tocList.innerHTML = topic.sections.map((sec, idx) =>
+            `<button onclick="scrollModalTo('lesson-sec-${idx}')" class="w-full text-left px-2.5 py-1.5 rounded-xl text-[11.5px] font-semibold text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-950 transition-all truncate">${idx + 1}. ${escapeHtml(sec.title)}</button>`
+          ).join("");
+        }
+      } else {
+        secWrap.classList.add("hidden");
+        secEl.innerHTML = "";
+        if (tocList) tocList.innerHTML = "";
+      }
     }
   }
 
-  document.getElementById("modal-topic-code").textContent = topic.code;
-  document.getElementById("modal-topic-pitfalls").innerHTML = topic.pitfalls
-    .map((p) => `<li>${formatRichText(p)}</li>`)
-    .join("");
+  // Code block (optional)
+  const codeWrap = document.getElementById("modal-topic-code-wrap");
+  const codeEl = document.getElementById("modal-topic-code");
+  if (topic.code && topic.code.trim()) {
+    codeWrap.classList.remove("hidden");
+    codeEl.textContent = topic.code;
+  } else {
+    codeWrap.classList.add("hidden");
+    codeEl.textContent = "";
+  }
+
+  // Pitfalls (optional)
+  const pitWrap = document.getElementById("modal-topic-pitfalls-wrap");
+  const pitEl = document.getElementById("modal-topic-pitfalls");
+  if (topic.pitfalls && topic.pitfalls.length > 0) {
+    pitWrap.classList.remove("hidden");
+    pitEl.innerHTML = topic.pitfalls.map((p) => `<li>${formatRichText(p)}</li>`).join("");
+  } else {
+    pitWrap.classList.add("hidden");
+    pitEl.innerHTML = "";
+  }
+
   document.getElementById("modal-topic-note").value = state.topicNotes[topicId] || "";
 
   updateModalMasterButton();
   document.getElementById("topic-modal").classList.remove("hidden");
   document.body.style.overflow = "hidden";
+  const bodyScroll = document.getElementById("modal-scroll-body");
+  if (bodyScroll) bodyScroll.scrollTop = 0;
+}
+
+function scrollModalTo(elId) {
+  const target = document.getElementById(elId);
+  if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function closeTopicModal() {
@@ -1012,6 +1111,14 @@ document.addEventListener("keydown", (e) => {
 // BOOTSTRAP
 // ============================================================================
 document.addEventListener("DOMContentLoaded", () => {
+  if (typeof mermaid !== "undefined") {
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: "neutral",
+      securityLevel: "loose",
+      fontFamily: "Plus Jakarta Sans, sans-serif"
+    });
+  }
   loadState();
   updateGlobalMetrics();
   switchTab("overview");

@@ -93,6 +93,54 @@ window.TOPICS_CPP = [
         ]
       }
     ],
+    markdown: `
+## 1. 🧠 Struct Alignment & Padding: Tại Sao \`sizeof(struct)\` Lớn Hơn Tổng Các Biến?
+
+CPU hiện đại (ARM64, x86-64) **không đọc từng byte rời rạc** từ RAM mà đọc theo từng khối **Word (4/8 bytes)** và nạp vào **CPU Cache Line (64 bytes)**.
+
+- **Quy tắc Member Alignment**: Địa chỉ offset của mỗi biến thành viên phải là **bội số của \`alignof(member)\`** (vd: \`uint16_t\` chia hết cho 2, \`uint32_t\` chia hết cho 4, \`double\` / pointer chia hết cho 8). Nếu chưa chia hết, compiler tự chèn các byte rỗng (**Internal Padding**).
+- **Quy tắc Tail Padding**: Tổng kích thước \`sizeof(Struct)\` phải chia hết cho **alignment của member lớn nhất** trong struct. Lý do: khi khai báo mảng \`Sensor arr[10]\`, phần tử \`arr[1]\` phải bắt đầu ở địa chỉ căn lề đúng!
+
+> [!TIP]
+> **Mẹo tối ưu RAM & Cache cho Embedded:** Luôn khai báo các biến thành viên theo thứ tự **từ lớn xuống nhỏ** (\`double\`/\`pointer\` → \`int32_t\` → \`int16_t\` → \`uint8_t\`). Với hàng trăm nghìn object trong ADAS/PointCloud, chỉ đổi thứ tự khai báo có thể giảm 25–40% RAM tiêu thụ và giảm mạnh Cache Miss!
+
+---
+
+## 2. ⚙️ Cơ Chế Dynamic Dispatch: Vtable & Vptr Hoạt Động Thế Nào (Under The Hood)?
+
+Khi một class có ít nhất 1 hàm \`virtual\`, compiler sinh ra 2 cấu trúc ẩn:
+1. **\`vtable\` (Virtual Method Table)**: Chỉ có **1 bảng duy nhất cho mỗi class**, lưu trong vùng nhớ chỉ đọc **\`.rodata\`** (Flash/ROM). Bảng chứa con trỏ tới RTTI (\`std::type_info\`) và mảng địa chỉ các hàm virtual.
+2. **\`vptr\` (Virtual Pointer)**: Một con trỏ ẩn (+8 bytes trên 64-bit, thường nằm ngay **offset \`+0\`** của mỗi object instance).
+
+\`\`\`mermaid
+sequenceDiagram
+    autonumber
+    participant Caller as Caller (Base* ptr)
+    participant Obj as Derived Object (Heap/Stack)
+    participant Vtbl as Derived::vtable (.rodata)
+    participant Code as Derived::process() (.text)
+
+    Caller->>Obj: Đọc con trỏ ẩn vptr tại offset +0
+    Obj-->>Caller: Địa chỉ của Derived::vtable
+    Caller->>Vtbl: Tra slot [1] (&Derived::process)
+    Vtbl-->>Caller: Địa chỉ hàm thực thi
+    Caller->>Code: Nhảy tới thực thi (Indirect Call)
+\`\`\`
+
+### Chi phí thực tế của \`virtual\` trên Embedded / Real-Time
+- **Tốn RAM**: +8 bytes trên mỗi instance (nếu có 1 triệu struct nhỏ, tốn thêm 8MB RAM).
+- **Chặn Inlining**: Vì hàm chỉ biết ở runtime, compiler không thể inline → tăng overhead gọi hàm và có thể gây **Branch Misprediction / Instruction Cache Miss** trong vòng lặp tốc độ cao.
+
+---
+
+## 3. 🚨 Hai Cái Bẫy Kinh Điển Khi Phỏng Vấn Senior C++
+
+> [!CAUTION]
+> **Bẫy 1 — Quên \`virtual ~Base()\`:** Nếu xóa đối tượng con thông qua con trỏ lớp cha (\`delete basePtr;\`) mà \`~Base()\` không có từ khóa \`virtual\`, compiler dùng **Static Binding** chỉ gọi \`~Base()\` → \`~Derived()\` **KHÔNG BAO GIỜ CHẠY** → **Undefined Behavior & Memory/Resource Leak!**
+
+> [!WARNING]
+> **Bẫy 2 — Gọi hàm \`virtual\` bên trong Constructor hoặc Destructor:** Khi tạo \`Derived\`, \`Base::Base()\` chạy trước (lúc này \`vptr\` đang trỏ vào \`Base::vtable\` vì phần \`Derived\` chưa được khởi tạo!). Do đó lời gọi hàm \`virtual\` trong Constructor/Destructor sẽ **luôn gọi bản của lớp hiện tại**, không bao giờ xuống lớp con.
+`,
     code: `// ❌ Bad layout: 24 bytes (nhiều padding)
 struct BadSensor {
     uint8_t  status;   // 1B + 7B pad
@@ -204,6 +252,47 @@ public:
         ]
       }
     ],
+    markdown: `
+## 1. 🛡️ Triết Lý RAII & Quy Tắc Chọn Smart Pointer
+
+**RAII (Resource Acquisition Is Initialization)** là kỹ thuật nền tảng nhất của Modern C++: mọi tài nguyên (Heap RAM, Linux File Descriptor, Socket, Mutex, DMA Buffer) được cấp phát trong Constructor và **tự động giải phóng trong Destructor** ngay khi ra khỏi scope (kể cả khi có \`return\` sớm hoặc \`throw\` exception).
+
+| Smart Pointer | Quyền sở hữu | Kích thước (64-bit) | Chi phí Runtime | Khi nào dùng? |
+| :--- | :--- | :--- | :--- | :--- |
+| **\`std::unique_ptr<T>\`** | Độc quyền (1 chủ) | **8 bytes** (bằng \`T*\`) | **Zero overhead** | **Mặc định 90% trường hợp** (HAL, Buffer, Factory) |
+| **\`std::shared_ptr<T>\`** | Chia sẻ nhiều chủ | **16 bytes** (\`T*\` + \`cb*\`) | Atomic ref-count | Khi vòng đời object không xác định trước ai hủy cuối |
+| **\`std::weak_ptr<T>\`** | Không sở hữu | **16 bytes** | Atomic check khi \`.lock()\` | Phá vòng lặp **Cyclic Reference**, Cache, Observer |
+
+---
+
+## 2. ⚙️ Bên Trong \`std::shared_ptr\`: Control Block & \`make_shared\` vs \`new\`
+
+Mỗi \`std::shared_ptr<T>\` giữ 2 con trỏ: con trỏ tới dữ liệu \`T*\` và con trỏ tới **Control Block** (chứa 2 biến đếm nguyên tử \`strong_count\`, \`weak_count\` và Custom Deleter).
+
+\`\`\`mermaid
+flowchart LR
+    subgraph Bad ["❌ shared_ptr(new T()) — 2 lần cấp phát Heap"]
+        SP1["shared_ptr (16B)"] --> O1["Heap #1: Object T"]
+        SP1 --> CB1["Heap #2: ControlBlock<br/>(strong / weak count)"]
+    end
+    subgraph Good ["✅ std::make_shared<T>() — 1 lần cấp phát Heap"]
+        SP2["shared_ptr (16B)"] --> BLK["1 Khối RAM liên tục:<br/>[ControlBlock | Object T]"]
+    end
+\`\`\`
+
+> [!IMPORTANT]
+> **Trade-off tinh tế của \`make_shared\` + \`weak_ptr\`:**
+> - **Ưu điểm**: Chỉ gọi \`new\` 1 lần → nhanh hơn, giảm phân mảnh Heap, tăng Cache Locality và an toàn exception.
+> - **Nhược điểm**: Vì \`ControlBlock\` và \`Object T\` nằm chung 1 khối cấp phát, khi \`strong_count == 0\`, Destructor \`~T()\` được gọi ngay nhưng **bộ nhớ của cả khối chỉ được \`free\` khi \`weak_count == 0\`**. Nếu \`T\` rất lớn (vd: buffer ảnh 10MB) và có \`weak_ptr\` giữ lâu, dùng \`new\` sẽ giải phóng 10MB sớm hơn!
+
+---
+
+## 3. 🔄 Phá Vòng Lặp Tham Chiếu (Cyclic Reference) & Thread-Safety
+
+- **Cyclic Reference**: Nếu Node A giữ \`shared_ptr<B>\` và Node B giữ \`shared_ptr<A>\`, \`strong_count\` không bao giờ về 0 → **Memory Leak vĩnh viễn**. Giải pháp: đổi 1 chiều thành \`std::weak_ptr\`, trước khi dùng gọi \`if (auto sp = wp.lock()) { ... }\`.
+- **Thread-Safety của \`shared_ptr\`**: Chỉ bộ đếm \`strong_count\` là **atomic** (copy/hủy các bản sao \`shared_ptr\` khác nhau trên 2 thread là an toàn). Đọc/ghi **cùng 1 biến \`shared_ptr\`** hoặc sửa dữ liệu bên trong \`*sp\` từ 2 thread **KHÔNG thread-safe** (cần mutex).
+- **Tránh Double Free**: Tuyệt đối không tạo 2 \`shared_ptr\` độc lập từ cùng 1 raw pointer (\`T* raw\`). Nếu cần lấy \`shared_ptr\` từ chính \`this\`, hãy kế thừa \`std::enable_shared_from_this<T>\`.
+`,
     code: `// Custom deleter cho Linux file descriptor / C resource với unique_ptr (Zero overhead!)
 struct FdDeleter {
     void operator()(int* fd) const {
@@ -299,6 +388,45 @@ struct Node {
         body: "Khi viết template `template<typename T> void f(T&& x)`, `T&&` KHÔNG phải rvalue reference mà là **Forwarding (Universal) Reference** — nó có thể nhận cả lvalue lẫn rvalue nhờ quy tắc **Reference Collapsing** (`T& && → T&`, `T&& && → T&&`). Dùng `std::forward<T>(x)` để bảo toàn nguyên vẹn tính chất lvalue/rvalue khi truyền tiếp xuống hàm con."
       }
     ],
+    markdown: `
+## 1. 🧩 Phân Loại Value Categories (C++17): \`lvalue\`, \`xvalue\` & \`prvalue\`
+
+Hiểu Value Categories giúp bạn đọc hiểu mọi lỗi template/move trong C++ hiện đại. Mọi biểu thức được chia theo 2 trục:
+1. **Có định danh / lấy được địa chỉ \`&x\` không?** → \`glvalue\` (Generalized lvalue).
+2. **Có được phép lấy trộm tài nguyên (movable) không?** → \`rvalue\`.
+
+| Loại | Có địa chỉ? | Movable? | Ví dụ thực tế |
+| :--- | :--- | :--- | :--- |
+| **\`lvalue\`** | Có | Không | Biến \`int a\`, tham số \`CanBuffer& buf\`, chuỗi literal \`"abc"\` |
+| **\`xvalue\`** (eXpiring) | Có | **Có** | \`std::move(a)\`, \`static_cast<T&&>(a)\` — sắp hết vòng đời! |
+| **\`prvalue\`** (Pure rvalue) | Không | **Có** | \`42\`, \`CanBuffer{}\`, hàm trả về by value (C++17 **Guaranteed Copy Elision**) |
+
+---
+
+## 2. ⚙️ Bản Chất \`std::move\`, \`noexcept\` & Tại Sao Không \`return std::move(local)\`?
+
+\`\`\`mermaid
+flowchart LR
+    A["lvalue: buf"] -->|"std::move(buf)<br/>(chỉ là static_cast<T&&>)"| B["xvalue: CanBuffer&&"]
+    B -->|"Nếu có Move Ctor noexcept"| C["Cướp con trỏ data_ O(1)<br/>Gán buf.data_ = nullptr"]
+    B -->|"Nếu là const T hoặc<br/>thiếu noexcept khi vector resize"| D["Âm thầm fallback về<br/>COPY O(N)!"]
+\`\`\`
+
+> [!CAUTION]
+> **3 Lỗi Senior cực hay kiểm tra khi phỏng vấn Move Semantics:**
+> 1. **\`std::move\` KHÔNG di chuyển gì cả**: Nó chỉ ép kiểu lúc biên dịch để overload resolution chọn Move Constructor.
+> 2. **Move Constructor thiếu \`noexcept\`**: Khi \`std::vector\` cấp phát lại mảng mới, nó dùng \`std::move_if_noexcept\`. Nếu Move có thể ném exception giữa chừng (làm hỏng mảng cũ, phá vỡ *Strong Exception Guarantee*), \`std::vector\` sẽ **ép COPY toàn bộ phần tử**!
+> 3. **\`std::move\` trên biến \`const T\`**: \`const T&&\` không bind được vào \`T&&\` nhưng lại bind được vào \`const T&\` → âm thầm gọi **Copy Constructor** mà không hề báo lỗi biên dịch!
+> 4. **Đừng viết \`return std::move(localObj);\`**: Nó phá hỏng **NRVO (Named Return Value Optimization)** — hãy viết \`return localObj;\` bình thường để compiler dựng thẳng object vào vùng nhớ của caller (0 copy, 0 move).
+
+---
+
+## 3. 🚀 Rule of 0 / 3 / 5 & Perfect Forwarding (\`std::forward\`)
+
+- **Rule of 0 (Ưu tiên số 1)**: Dùng \`std::unique_ptr\`, \`std::vector\`, \`std::string\` làm member → không tự viết Destructor, Copy, Move.
+- **Bẫy Rule of 5**: Chỉ cần bạn tự khai báo \`~MyClass() = default;\`, compiler sẽ **tự động hủy bỏ việc sinh Move Constructor / Move Assignment** (mọi lệnh move âm thầm biến thành copy!).
+- **Forwarding Reference (\`T&&\` trong template)**: Nhờ quy tắc **Reference Collapsing** (\`T& && → T&\`, \`T&& && → T&&\`), \`T&&\` nhận được cả lvalue lẫn rvalue. Dùng \`std::forward<T>(arg)\` để giữ nguyên bản chất gốc khi chuyển tiếp xuống hàm con.
+`,
     code: `class CanBuffer {
     uint8_t* data_{nullptr};
     size_t   size_{0};
@@ -395,6 +523,45 @@ std::unique_ptr<T> make_ecu(Args&&... args) {
         ]
       }
     ],
+    markdown: `
+## 1. 🧠 C++ Memory Model: Tại Sao Code Chạy Đúng Trên PC (x86) Nhưng Lỗi Trên Board (ARM64)?
+
+Cả **Compiler** (lúc tối ưu \`-O2/-O3\`) lẫn **CPU phần cứng** (Out-of-Order Execution, Store Buffer) đều có quyền đảo thứ tự các lệnh đọc/ghi bộ nhớ không phụ thuộc nhau:
+- **x86-64 (Strong Memory Model — TSO)**: Phần cứng giữ thứ tự Load/Store khá chặt, nên bug thiếu synchronization đôi khi bị che giấu trên máy PC.
+- **ARM64 / RISC-V (Weak Memory Model — Automotive SoC)**: Phần cứng đảo thứ tự Load/Store rất mạnh để tiết kiệm điện và tăng xung → code thiếu \`std::atomic\` / memory barrier chạy ngon trên PC nhưng sang board ARM64 lại gặp **Data Race ngẫu nhiên**!
+
+\`\`\`mermaid
+sequenceDiagram
+    participant P as Producer Thread (Core 0)
+    participant RAM as Shared Memory / Cache
+    participant C as Consumer Thread (Core 1)
+    P->>RAM: 1. payload = read_can_frame()
+    P->>RAM: 2. ready.store(true, memory_order_release) [ARM: STLR]
+    Note over P,C: Synchronizes-With (Happens-Before Guarantee!)
+    C->>RAM: 3. while(!ready.load(memory_order_acquire)) [ARM: LDAR]
+    C->>RAM: 4. process(payload) — Đảm bảo 100% thấy dữ liệu mới!
+\`\`\`
+
+---
+
+## 2. 📊 Bảng So Sánh 4 Mức Memory Ordering & \`volatile\` vs \`std::atomic\`
+
+| Cơ chế | Atomicity | Memory Barrier | Lệnh ARM64 | Ứng dụng thực chiến |
+| :--- | :--- | :--- | :--- | :--- |
+| **\`volatile\`** | **KHÔNG** | **KHÔNG** | LDR/STR (không cache reg) | **CHỈ dùng cho thanh ghi phần cứng MMIO** hoặc \`sig_atomic_t\` |
+| **\`memory_order_relaxed\`** | Có | Không | LDR/STR | Bộ đếm thống kê, tăng \`ref_count\` |
+| **\`acquire\` / \`release\`** | Có | 1 chiều (Acquire/Release) | \`LDAR\` / \`STLR\` | **Lock-Free SPSC Ring Buffer** (CAN/Camera/Audio) |
+| **\`memory_order_seq_cst\`** | Có | Toàn cục (Mạnh nhất) | \`DMB ISH\` | Mặc định an toàn nhất khi chưa cần tối ưu cực đoan |
+
+---
+
+## 3. 🔒 Condition Variable, Deadlock & Cache False Sharing
+
+- **Spurious Wakeup**: Thread đang ngủ trong \`cv.wait(lk)\` có thể tỉnh dậy bất ngờ dù không ai gọi \`notify()\`. **Bắt buộc** dùng \`cv.wait(lk, [&]{ return !q.empty(); });\` (không bao giờ dùng \`if\`).
+- **Lost Wakeup**: Xảy ra nếu Producer sửa biến cờ điều kiện mà **không giữ cùng mutex** với Consumer, đúng vào khe hở trước khi Consumer vào \`wait()\`.
+- **Deadlock khi khóa nhiều Mutex**: Dùng \`std::scoped_lock lock(mtxA, mtxB);\` (C++17) để áp dụng thuật toán chống deadlock tự động.
+- **Cache False Sharing**: Khi 2 thread ghi liên tục vào 2 biến atomic nằm liền kề trên **cùng 1 Cache Line 64 bytes**, giao thức MESI liên tục hủy cache giữa 2 core làm tốc độ giảm 5–10x → tách bằng **\`alignas(64)\`**!
+`,
     code: `// ✅ Condition Variable luôn đi kèm predicate để chống Spurious Wakeup
 std::mutex mtx;
 std::condition_variable cv;
@@ -485,6 +652,40 @@ void transfer(Account& a, Account& b) {
         body: "Khi viết lớp HAL (CAN, SPI, I2C driver) nơi kiểu phần cứng đã biết rõ lúc biên dịch, **CRTP (`class Impl : public Base<Impl>`)** giúp đa hình tại compile-time: không tốn con trỏ `vptr`, compiler inline trực tiếp thân hàm `sendImpl()` → tốc độ ngang hàm C thuần nhưng kiến trúc vẫn sạch sẽ theo OOP."
       }
     ],
+    markdown: `
+## 1. ⚡ Triết Lý Zero-Cost Abstractions Trong Embedded C++ (MISRA / AUTOSAR C++14)
+
+Trong phần mềm nhúng & ô tô, chuẩn an toàn (MISRA C++:2023 / AUTOSAR C++14) đặt ra các giới hạn rất nghiêm ngặt: **cấm cấp phát động (\`new\`/\`malloc\`) sau giai đoạn khởi tạo**, thường tắt C++ Exceptions (\`-fno-exceptions\`) và RTTI (\`-fno-rtti\`). Modern C++17/20 cung cấp các công cụ cực mạnh đạt **0% chi phí runtime**:
+
+| Tính năng | Thay thế cho cái cũ | Lợi ích cốt lõi trên Embedded |
+| :--- | :--- | :--- |
+| **\`constexpr\` / \`consteval\`** | \`#define\` macro, bảng tính tay | Tính CRC32/lookup table ngay lúc compile → lưu thẳng Flash (\`.rodata\`), 0 chu kỳ CPU! |
+| **\`std::span<T>\` (C++20)** | Cặp tham số \`(uint8_t* buf, size_t len)\` | An toàn kích thước, bọc được cả \`std::array\`, \`std::vector\`, C-array — **0 copy, 0 heap** |
+| **\`std::string_view\` (C++17)** | \`const std::string&\` | Cắt/đọc chuỗi không tạo tạm trên heap (lưu ý: **không đảm bảo có \`\\0\` cuối chuỗi!**) |
+| **\`std::variant<Ts...>\` (C++17)** | \`union\` thô hoặc \`virtual\` + \`new\` | Type-safe tagged union trên Stack — cực chuẩn cho **State Machine** & **Error Handling** |
+| **CRTP + Concepts (C++20)** | \`virtual\` Dynamic Polymorphism | Đa hình lúc biên dịch cho HAL Driver — **0 vtable, full compiler inlining** |
+
+---
+
+## 2. 🏗️ So Sánh Dynamic Polymorphism (\`virtual\`) vs Static Polymorphism (CRTP)
+
+\`\`\`mermaid
+flowchart LR
+    subgraph Dyn ["Dynamic Polymorphism (virtual)"]
+        D1["Quyết định hàm lúc RUNTIME qua vtable"]
+        D2["Tốn vptr (+8B), khó inline"]
+        D3["Linh hoạt: lưu chung vào vector<Base*>"]
+    end
+    subgraph Stat ["Static Polymorphism (CRTP)"]
+        S1["Quyết định hàm lúc COMPILE-TIME"]
+        S2["0 vtable, compiler inline 100%"]
+        S3["Tối ưu cho HAL / Hot-path RT"]
+    end
+\`\`\`
+
+> [!WARNING]
+> **Cẩn thận với \`std::function\` trong Real-Time Loop:** Nếu một lambda capture nhiều biến vượt ngưỡng Small Buffer Optimization (~16–32 bytes), \`std::function\` sẽ âm thầm gọi **\`new\` trên Heap**! Trong vòng lặp Real-Time, hãy truyền callable bằng **Template** hoặc **Function Pointer** thuần.
+`,
     code: `// Static Polymorphism với CRTP cho HAL Driver (không tốn vtable!)
 template <typename Derived>
 class CanDriverBase {

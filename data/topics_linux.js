@@ -91,6 +91,38 @@ window.TOPICS_LINUX = [
         ]
       }
     ],
+    markdown: `
+## 1. 🚀 Giải Phẫu 4 Giai Đoạn Khởi Động Embedded Linux (ARM64)
+
+Trong ngành Automotive (Digital Cluster, Camera lùi), yêu cầu **Cold Boot Time** thường rất gắt (hiển thị khung hình đầu tiên **< 2.0 giây** kể từ khi bật Ignition ON). Để tối ưu được, bạn phải nắm rõ từng mili-giây ở cả 4 tầng:
+
+\`\`\`mermaid
+flowchart LR
+    S1["1. Boot ROM + SPL/TF-A<br/>(SRAM, Clock, DDR, EL3)<br/>~50-150ms"] --> S2["2. U-Boot<br/>(Load Image + DTB)<br/>~150-400ms"]
+    S2 --> S3["3. Linux Kernel<br/>(Parse DTB, Probe Drivers)<br/>~400-800ms"]
+    S3 --> S4["4. systemd / init<br/>(Mount FS, Services)<br/>~300-600ms"]
+    S4 --> S5["HMI / CAN Ready<br/>Target < 2.0s"]
+\`\`\`
+
+1. **Boot ROM & SPL / TF-A**: Code cứng trong chip nạp **SPL** vào SRAM nội bộ (vì DDR chưa khởi tạo). SPL + **TF-A (ARM Trusted Firmware)** khởi tạo Clock, PMIC, DDR Controller và xác thực chữ ký số tầng đầu tiên (Chain of Trust).
+2. **U-Boot**: Nạp Kernel (\`Image\`), **Device Tree Blob (\`.dtb\`)** và \`initramfs\` từ eMMC/UFS vào DDR, xác thực FIT Image rồi nhảy vào Kernel.
+3. **Linux Kernel**: Bật MMU, phân tích \`.dtb\`, gọi chuỗi \`initcall\` để \`probe()\` từng driver, mount RootFS và chạy **PID 1 (\`systemd\`)**.
+4. **Userspace (\`systemd\`)**: Khởi động song song các service (\`can-daemon\`, \`vsomeip\`, \`weston/HMI\`) theo cây phụ thuộc.
+
+---
+
+## 2. ⚡ Bảng Chiến Lược Tối Ưu Boot Time Xuống < 2 Giây
+
+| Tầng | Nút thắt cổ chai phổ biến | Kỹ thuật tối ưu thực chiến | Mức giảm điển hình |
+| :--- | :--- | :--- | :--- |
+| **U-Boot** | Đếm ngược \`bootdelay=3\`, đọc eMMC chậm | Đặt \`bootdelay=0\`, bật DMA, hoặc dùng **Falcon Mode** (SPL nạp thẳng Kernel bỏ qua U-Boot) | **300 – 3000 ms** |
+| **Kernel** | In log qua UART 115200 baud, driver thừa | Thêm **\`quiet\`** vào \`bootargs\`, dùng \`initcall_debug\` tìm driver probe lâu, chuyển USB/WiFi thành \`.ko\` load sau | **500 – 1500 ms** |
+| **RootFS** | Giải nén Gzip chậm, mount \`ext4\` phải \`fsck\` | Dùng **SquashFS / EROFS nén LZ4** (Read-Only) + \`dm-verity\` xác thực toàn vẹn | **200 – 600 ms** |
+| **Userspace** | Script shell nối tiếp, service chờ nhau | Soi \`systemd-analyze critical-chain\`, tách service không gấp sang deferred startup | **300 – 1000 ms** |
+
+> [!CAUTION]
+> **Kẻ thù số 1 của Boot Time:** In 10KB log ra cổng serial UART ở tốc độ 115200 baud tiêu tốn gần **1 giây đồng hồ** vì CPU phải chờ thanh ghi UART TX! Luôn bật cờ \`quiet\` trong \`bootargs\` cho bản Release.
+`,
     code: `# 1. Đo chính xác boot time của từng systemd service
 systemd-analyze time
 systemd-analyze blame
@@ -189,6 +221,39 @@ dmesg | grep "initcall" | sort -k 6 -n | tail -n 20
         body: "DMA Engine ghi dữ liệu trực tiếp từ ngoại vi (Camera/Ethernet/SPI) vào **Physical DRAM**, bỏ qua CPU Cache (L1/L2). Nếu CPU đọc vùng RAM đó mà vẫn lấy bản cũ trong D-Cache thì sẽ đọc **dữ liệu rác**! Khắc phục bằng 2 cách: dùng vùng nhớ non-cacheable (`dma_alloc_coherent()`) hoặc chủ động đồng bộ cache (`dma_sync_single_for_cpu()` / `dma_sync_single_for_device()`)."
       }
     ],
+    markdown: `
+## 1. 🧠 Virtual Memory, MMU, TLB & Demand Paging Hoạt Động Thế Nào?
+
+Mọi địa chỉ bộ nhớ trong ứng dụng C++ đều là **Virtual Address (VA)**. Khi CPU truy cập bộ nhớ, phần cứng **MMU** dịch \`VA → Physical Address (PA)\` theo từng trang **4KB** thông qua **Page Table** và bộ đệm siêu tốc **TLB (Translation Lookaside Buffer)**.
+
+\`\`\`mermaid
+flowchart LR
+    VA["User Virtual Addr (VA)"] --> MMU["MMU + TLB Cache"]
+    MMU -->|TLB Hit| PA["Physical DRAM (4KB Page)"]
+    MMU -->|TLB Miss| PTW["4-Level Page Table Walk"]
+    PTW -->|Chưa có Page thật| PF["Minor Page Fault IRQ!<br/>(Spike Latency 50-300µs)"]
+    PF --> PA
+\`\`\`
+
+> [!CAUTION]
+> **Tại sao \`malloc()\` lại gây Jitter trên Real-Time Linux?**
+> Linux sử dụng **Demand Paging (Overcommit)**: lệnh \`malloc(10MB)\` chỉ cấp địa chỉ ảo mà **chưa cấp RAM vật lý thật**. Lần đầu tiên code ghi vào từng trang 4KB, MMU bắn ngắt **Minor Page Fault** để Kernel tìm trang RAM trống và xóa trắng — gây trễ hàng trăm microsecond!
+> **Cách khắc phục bắt buộc**: Gọi **\`mlockall(MCL_CURRENT | MCL_FUTURE)\`** và pre-fault Stack ngay khi khởi động tiến trình Real-Time!
+
+---
+
+## 2. 📊 So Sánh Bộ Cấp Phát Kernel (\`kmalloc\`, \`vmalloc\`, CMA) & Zero-Copy DMA
+
+| Bộ cấp phát | Liên tục vật lý? | Ngữ cảnh dùng | Đặc điểm & Ứng dụng |
+| :--- | :--- | :--- | :--- |
+| **\`kmalloc(..., GFP_KERNEL)\`** | **Có** (SLUB) | Process context (có thể sleep) | Nhanh, dùng được cho DMA phần cứng (giới hạn vài MB) |
+| **\`kmalloc(..., GFP_ATOMIC)\`** | **Có** (SLUB) | **Interrupt / Spinlock (CẤM sleep!)** | Lấy từ emergency pool để không bao giờ gây Kernel Panic trong IRQ |
+| **\`vmalloc()\`** | Không (chỉ ảo liên tục) | Process context | Cấp được buffer rất lớn nhưng chậm hơn (tốn TLB, không dùng DMA thường) |
+| **\`CMA\` + \`DMA-BUF\`** | **Có** (chục–trăm MB) | Camera / ISP / GPU / Video | Chia sẻ frame Video **Zero-Copy** giữa các driver & Userspace qua \`mmap\` |
+
+### Bài toán Cache Coherency với DMA
+DMA ghi dữ liệu trực tiếp từ cảm biến/Camera vào **DRAM**, bỏ qua L1/L2 Cache của CPU. Nếu CPU đọc lại vùng nhớ đó mà dính bản cũ trong D-Cache thì sẽ đọc **dữ liệu rác**! Phải dùng vùng nhớ coherent (\`dma_alloc_coherent()\`) hoặc đồng bộ cache tường minh (\`dma_sync_single_for_cpu()\` / \`dma_sync_single_for_device()\`).
+`,
     code: `// Khóa toàn bộ bộ nhớ tiến trình Real-Time vào RAM (chống Page Fault / Swap)
 #include <sys/mman.h>
 void lock_realtime_memory() {
@@ -277,6 +342,26 @@ void lock_realtime_memory() {
         ]
       }
     ],
+    markdown: `
+## 1. ⏱️ Các Lớp Lập Lịch Trong Linux Kernel (Scheduling Classes)
+
+Bộ lập lịch Linux chọn thread chạy theo thứ tự ưu tiên từ cao xuống thấp:
+1. **\`SCHED_DEADLINE\` (EDF)**: Đảm bảo toán học theo bộ 3 tham số \`(runtime, deadline, period)\`.
+2. **\`SCHED_FIFO\` & \`SCHED_RR\` (Real-Time, Priority 1–99)**: Luôn **tiếm quyền (preempt)** mọi tiến trình thông thường. \`SCHED_FIFO\` chạy liên tục cho tới khi tự block hoặc bị task RT ưu tiên cao hơn chiếm; \`SCHED_RR\` chia timeslice xoay vòng giữa các task cùng priority.
+3. **\`SCHED_OTHER\` (CFS / EEVDF)**: Lập lịch công bằng theo độ ưu tiên \`nice\` (\`-20 .. +19\`), tối ưu thông lượng tổng thể.
+
+---
+
+## 2. 🔧 \`PREEMPT_RT\` Biến Linux Thành Real-Time Như Thế Nào?
+
+Linux tiêu chuẩn là **Soft Real-Time** (worst-case latency có thể vọt lên 10–50ms do spinlock không preempt được và Hard IRQ chạy dài). Patch **\`PREEMPT_RT\`** (chính thức hợp nhất vào **mainline Linux 6.12**) giải quyết tận gốc qua 3 trụ cột:
+- **Threaded IRQs**: Chuyển đại đa số Hard IRQ thành kernel thread có priority riêng → RT App ưu tiên cao hơn có thể preempt cả driver không quan trọng!
+- **Sleeping \`rt_mutex\` + Priority Inheritance**: Biến \`spinlock_t\` thành mutex có thể ngủ và tự động nâng priority của task đang giữ lock (chống **Priority Inversion**).
+- **CPU Isolation**: Dùng bootargs \`isolcpus=2,3 nohz_full=2,3 rcu_nocbs=2,3\` tách riêng core CPU chỉ chạy vòng lặp RT (tắt cả timer tick 1kHz trên core đó) và kiểm chứng độ trễ bằng **\`cyclictest -Sp99 -m\`**.
+
+> [!WARNING]
+> **Quy tắc sống còn trong vòng lặp RT (\`SCHED_FIFO\`):** Tuyệt đối KHÔNG gọi \`malloc()\`, \`printf()\`, ghi file, hoặc lấy mutex chia sẻ với thread priority thấp (trừ khi bật \`PTHREAD_PRIO_INHERIT\`). Hãy đẩy log qua Lock-Free Ring Buffer sang 1 thread logger ưu tiên thấp!
+`,
     code: `// Tạo Priority Inheritance Mutex trong POSIX/Linux (chống Priority Inversion)
 pthread_mutexattr_t attr;
 pthread_mutexattr_init(&attr);
@@ -361,6 +446,30 @@ pthread_setaffinity_np(pthread_self(), sizeof(cpuset), &cpuset);`,
         ]
       }
     ],
+    markdown: `
+## 1. 🏗️ Kiến Trúc Yocto Project & BitBake (Build Distro Cho Automotive)
+
+**Yocto** không phải một bản phân phối Linux mà là bộ khung tạo ra bản Linux tối giản, tái lập 100% (reproducible) cho từng phần cứng Embedded:
+- **Layers (\`meta-*\`)**: Tách biệt sạch sẽ giữa lõi (\`meta-poky\`), phần cứng SoC (\`meta-bsp\`) và ứng dụng của bạn (\`meta-automotive\`). **Quy tắc vàng**: không bao giờ sửa thẳng code trong layer gốc — hãy tạo file **\`.bbappend\`** ở layer ưu tiên cao hơn để vá lỗi/ghi đè.
+- **\`DEPENDS\` vs \`RDEPENDS:\${PN}\`**: \`DEPENDS\` là thư viện/tool cần lúc **biên dịch** (headers, cmake đưa vào sysroot); \`RDEPENDS\` là gói cần có lúc **chạy thực tế trên board** (shared libs, daemon cài vào RootFS).
+- **\`sstate-cache\`**: Tính hash mọi biến & input của từng task (\`do_compile\`, \`do_package\`...). Nếu CI server đã build sẵn hash đó, máy dev tải về dùng ngay thay vì biên dịch lại nhiều giờ.
+
+---
+
+## 2. 🌳 Device Tree (\`.dts\`/\`.dtb\`) & Kiến Trúc Linux Device Driver
+
+Device Tree tách toàn bộ thông số phần cứng (địa chỉ MMIO, chân ngắt IRQ, bus I2C/SPI/CAN, GPIO) ra khỏi mã C của Kernel:
+1. **Matching**: Kernel đọc thuộc tính \`compatible = "microchip,mcp2515"\` trong file \`.dtb\` và khớp với mảng \`of_match_table\` của Driver → tự động gọi hàm **\`probe()\`**.
+2. **Deferred Probing (\`-EPROBE_DEFER\`)**: Nếu driver cần clock/regulator từ driver khác chưa khởi tạo xong, \`probe()\` trả về \`-EPROBE_DEFER\` để kernel xếp hàng gọi lại sau.
+3. **Managed Resources (\`devm_*\`)**: Luôn dùng \`devm_kzalloc\`, \`devm_request_threaded_irq\` trong \`probe()\` để kernel tự dọn dẹp khi \`remove()\` hoặc \`probe()\` thất bại.
+
+### Ngắt Phần Cứng: Top Half vs Bottom Half
+| Thành phần | Ngữ cảnh chạy | Được phép Sleep / Mutex? | Nhiệm vụ chính |
+| :--- | :--- | :--- | :--- |
+| **Top Half (Hard IRQ)** | **Atomic Context** | **TUYỆT ĐỐI CẤM!** | Chạy cực nhanh (µs): đọc thanh ghi trạng thái, ACK ngắt phần cứng |
+| **Softirq / Tasklet** | Atomic Context | **CẤM** | Xử lý nhanh cho Network Stack / Block I/O |
+| **Threaded IRQ / Workqueue** | **Kernel Thread Context** | **ĐƯỢC PHÉP** | Xử lý nặng, gọi I2C/SPI, dùng \`mutex_lock\`, copy dữ liệu (chuẩn cho PREEMPT_RT) |
+`,
     code: `# Các lệnh BitBake / devtool thực chiến hằng ngày
 bitbake core-image-minimal                  # Build full image
 bitbake -c devshell virtual/kernel          # Mở shell sửa/build nhanh kernel

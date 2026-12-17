@@ -92,6 +92,34 @@ window.TOPICS_AUTOMOTIVE = [
         body: "Mỗi CAN Controller duy trì 2 bộ đếm phần cứng: **TEC (Transmit Error Counter)** và **REC (Receive Error Counter)**. Khi phát hiện lỗi (Bit Error, Stuff Error, CRC Error, ACK Error), TEC tăng `+8` (gửi thành công giảm `-1`): **Error Active** (`< 128`) → **Error Passive** (`≥ 128`) → **Bus-Off** (`> 255`: tự ngắt TX để không phá hỏng cả bus xe). Trên Linux SocketCAN luôn cấu hình `restart-ms 100` để tự phục hồi sau Bus-Off!"
       }
     ],
+    markdown: `
+## 1. ⚡ Nguyên Lý Vật Lý & Cơ Chế Phân Xử Xung Đột (Arbitration) Trên Bus CAN
+
+Bus CAN sử dụng đường truyền vi sai 2 dây **\`CAN_H\`** và **\`CAN_L\`** giúp triệt tiêu nhiễu điện từ (EMI) cực mạnh trong khoang động cơ/biến tần xe điện. Hai đầu bus bắt buộc gắn **2 điện trở đầu cuối 120 Ω** (khi tắt nguồn đo giữa \`CAN_H\` và \`CAN_L\` phải đạt **~60 Ω** để tránh phản xạ sóng).
+
+- **Dominant (Bit \`0\`) vs Recessive (Bit \`1\`)**: Khi \`V(CAN_H) - V(CAN_L) ≈ 2V\` là bit \`0\` (**Dominant**); khi \`≈ 0V\` là bit \`1\` (**Recessive**). Trên bus vật lý, bit \`0\` luôn đè thắng bit \`1\`.
+- **Non-Destructive Bitwise Arbitration**: CAN không định danh theo địa chỉ ECU mà theo **Message ID**. Khi 2 ECU cùng truyền tại cùng 1 thời điểm, mỗi ECU vừa phát từng bit ID vừa đọc ngược lại bus. ECU nào phát \`1\` nhưng đọc thấy \`0\` lập tức tự rút lui sang chế độ lắng nghe mà **không làm hỏng frame của ECU thắng**. Do đó: **CAN ID càng nhỏ → Độ ưu tiên càng cao!**
+
+---
+
+## 2. 🚀 CAN-FD (Flexible Data-Rate) Khác Gì Classic CAN?
+
+| Tiêu chí | Classic CAN (2.0B) | CAN-FD (ISO 11898-1:2015) |
+| :--- | :--- | :--- |
+| **Payload tối đa** | **8 bytes** | **64 bytes** (DLC 9..15 → 12, 16, 20, 24, 32, 48, 64B) |
+| **Tốc độ truyền** | 1 tốc độ duy nhất (≤ 1 Mbps) | **Dual Bitrate (cờ BRS)**: Arbitration 500 kbps / **Data 2–5 Mbps (tối đa 8 Mbps)** |
+| **Bảo vệ lỗi CRC** | 15-bit CRC | **17-bit (≤16B) hoặc 21-bit (>16B)** + Stuff Bit Count |
+| **Tương thích chung bus** | Không hiểu CAN-FD (báo Error Frame!) | Node CAN-FD đọc được Classic CAN, nhưng Classic CAN không gắn chung bus CAN-FD |
+
+---
+
+## 3. 🛡️ Máy Trạng Thái Lỗi (TEC / REC) & Bus-Off Recovery
+
+Mỗi bộ điều khiển CAN có 2 bộ đếm phần cứng: **TEC (Transmit Error Counter)** và **REC (Receive Error Counter)**. Khi phát hiện lỗi (Bit/Stuff/CRC/ACK Error), TEC tăng **+8** (truyền thành công giảm **-1**):
+1. **Error Active** (\`TEC < 128\` & \`REC < 128\`): Hoạt động bình thường, gửi Active Error Flag (6 bit \`0\`).
+2. **Error Passive** (\`TEC >= 128\` hoặc \`REC >= 128\`): Chỉ được gửi Passive Error Flag (6 bit \`1\`) để không phá rối các ECU khác.
+3. **Bus-Off** (\`TEC > 255\`): Tự ngắt khỏi bus (không phát TX) để tránh 1 ECU hỏng làm tê liệt toàn xe. Để phục hồi phải chờ \`128 × 11\` bit recessive liên tiếp — trên Linux SocketCAN **bắt buộc cấu hình \`restart-ms 100\`**!
+`,
     code: `# Cấu hình CAN-FD (500kbps arbitration / 2Mbps data) + restart-ms trên Linux
 sudo ip link set can0 type can bitrate 500000 dbitrate 2000000 fd on restart-ms 100
 sudo ip link set can0 up
@@ -178,6 +206,34 @@ struct can_filter rfilter[1] = { { .can_id = 0x120, .can_mask = CAN_SFF_MASK } }
         ]
       }
     ],
+    markdown: `
+## 1. 🏛️ So Sánh Chuyên Sâu: AUTOSAR Classic vs AUTOSAR Adaptive
+
+Xe hơi hiện đại theo kiến trúc **SDV (Software-Defined Vehicle)** không bỏ Classic để chuyển sang Adaptive, mà **kết hợp cả hai**: các **Zone Controller / Actuator ECU** chạy Classic để điều khiển cứng, còn **Central HPC (ADAS / Cockpit / Gateway)** chạy Adaptive!
+
+| Tiêu chí | AUTOSAR Classic | AUTOSAR Adaptive |
+| :--- | :--- | :--- |
+| **Phần cứng mục tiêu** | MCU (Aurix TC3xx, S32K, RH850) | Multi-Core High-Performance SoC (Snapdragon, R-Car, Orin) |
+| **Hệ điều hành** | OSEK / VDX RTOS (Hard Real-Time µs) | **POSIX OS (Embedded Linux / QNX Neutrino)** |
+| **Ngôn ngữ & Cấu hình** | C thuần, **Static Config lúc biên dịch** (ARXML → C) | **Modern C++14/17**, Dynamic Discovery & OTA từng App |
+| **Mô hình giao tiếp** | **Signal-based** (CAN, LIN, FlexRay) | **Service-Oriented (SOA)** qua SOME/IP hoặc DDS |
+| **Bảo vệ bộ nhớ** | MPU (Memory Protection Unit) | **MMU** (mỗi Adaptive App là 1 Process cách ly hoàn toàn) |
+| **Mức an toàn tối đa** | Lên tới **ASIL-D** (Phanh, Lái, Túi khí) | Thường QM – ASIL-B (ASIL-D cần Safety OS / QNX / Monitor) |
+
+---
+
+## 2. 🧩 Các Tầng Cốt Lõi Của Classic & Functional Clusters Của Adaptive
+
+### Trong AUTOSAR Classic:
+- **SWC (Software Component)**: Chứa logic ứng dụng, giao tiếp qua Port (Sender-Receiver / Client-Server) độc lập phần cứng.
+- **RTE (Runtime Environment)**: Lớp keo sinh tự động từ ARXML giúp kết nối SWC với nhau và với BSW.
+- **BSW (Basic Software)**: Chia 3 lớp nhỏ: **Services** (OS, Com, DCM/DEM Diagnostics, NvM), **ECU Abstraction** (CanIf, MemIf), và **MCAL** (Driver chạm trực tiếp thanh ghi MCU).
+
+### Trong AUTOSAR Adaptive (ARA — AUTOSAR Runtime for Adaptive):
+- **\`ara::com\`**: Middleware giao tiếp dịch vụ (Proxy phía Client ↔ Skeleton phía Server) chạy trên SOME/IP hoặc DDS.
+- **\`ara::exec\` (Execution Management)**: Khởi động/dừng các Adaptive App theo **Machine States** (\`Startup\`, \`Driving\`, \`Parking\`, \`OTA\`) và **Function Groups**.
+- **\`ara::phm\` (Platform Health Management)**: Giám sát sức khỏe app theo 3 cơ chế (**Alive**, **Deadline**, **Logical Supervision**) và phối hợp Hardware Watchdog kích hoạt Recovery/Reset khi app treo.
+`,
     code: `// Ví dụ mô phỏng luồng ara::com (Adaptive AUTOSAR) phía Client (Proxy)
 auto handles = RadarServiceProxy::FindService(InstanceIdentifier("1"));
 if (!handles.empty()) {
@@ -268,6 +324,43 @@ if (!handles.empty()) {
         ]
       }
     ],
+    markdown: `
+## 1. 🌐 SOME/IP & SOME/IP-SD (Service-Oriented Middleware over IP)
+
+Khác với CAN luôn phát tín hiệu định kỳ gây lãng phí băng thông, **SOME/IP** chạy trên Automotive Ethernet (UDP/TCP) và chỉ truyền dữ liệu tới đúng ECU đã đăng ký (**Publish/Subscribe & RPC**):
+
+\`\`\`mermaid
+sequenceDiagram
+    autonumber
+    participant S as Server ECU (ADAS / Service 0x1234)
+    participant C as Client ECU (IVI / vsomeip)
+    S->>C: SOME/IP-SD: OfferService (UDP Multicast 30490)
+    C->>S: SOME/IP-SD: SubscribeEventGroup
+    S-->>C: SOME/IP-SD: SubscribeEventGroupAck
+    S->>C: Field Initial Event (Giá trị trạng thái hiện tại!)
+    S->>C: Event Notification (UDP/TCP Big-Endian Payload)
+    C->>S: Method RPC Request
+    S-->>C: Method RPC Response
+\`\`\`
+
+### Phân biệt 3 khái niệm cốt lõi của SOME/IP:
+1. **Method**: Gọi hàm từ xa (RPC), gồm \`Request/Response\` hoặc \`Fire & Forget\` (không cần trả lời).
+2. **Event**: Pub/Sub một chiều từ Server bắn khi có dữ liệu mới hoặc theo chu kỳ.
+3. **Field**: Biểu diễn một **trạng thái** (có \`Getter\`, \`Setter\`, và \`Notifier\`). **Điểm khác biệt ăn điểm khi phỏng vấn**: ngay khi Client vừa subscribe một Field, Server sẽ gửi tức thì **Initial Event** chứa giá trị hiện tại!
+
+> [!TIP]
+> **Kiến trúc \`vsomeip\` trên Embedded Linux:** Trên 1 ECU chỉ có duy nhất 1 **Routing Manager** (\`routingmanagerd\`) quản lý kết nối Ethernet ra ngoài; các process cục bộ giao tiếp với nhau cực nhanh qua **Unix Domain Socket / Shared Memory** thay vì đẩy vòng ra card mạng!
+
+---
+
+## 2. 🔧 Chẩn Đoán ECU Với UDS (ISO 14229) & Transport Layer (ISO-TP / DoIP)
+
+**UDS (Unified Diagnostic Services)** là giao thức chuẩn để đọc mã lỗi (DTC), đọc/ghi thông số (DID) và **Flash Firmware**:
+- **Tầng vận chuyển**: Trên CAN (8B/64B), bản tin UDS dài hàng KB được phân mảnh bởi **ISO-TP (ISO 15765-2)** qua \`Single Frame / First Frame / Flow Control / Consecutive Frame\`. Trên Ethernet, UDS chạy qua **DoIP (ISO 13400, TCP/UDP port 13400)** cho tốc độ flash siêu nhanh.
+- **Quy tắc phản hồi**:
+  - **Positive Response** = \`SID + 0x40\` (vd: \`0x22 → 0x62\`, \`0x10 → 0x50\`).
+  - **Negative Response** = \`0x7F [SID] [NRC]\` — đặc biệt nhớ **NRC \`0x78\` (ResponsePending)** báo Tester chuyển sang chờ **P2\* timeout (~5000ms)** thay vì ngắt kết nối khi ECU đang xóa Flash lâu!
+`,
     code: `// Các UDS Service ID (SID) kỹ sư Automotive PHẢI thuộc lòng khi phỏng vấn:
 // 0x10 - DiagnosticSessionControl (01: Default, 02: Programming, 03: Extended)
 // 0x11 - ECUReset (01: HardReset, 03: SoftReset)
@@ -347,6 +440,33 @@ if (!handles.empty()) {
         ]
       }
     ],
+    markdown: `
+## 1. 🛡️ ISO 26262 Functional Safety: Quy Trình HARA & Phân Cấp ASIL
+
+**ISO 26262** là tiêu chuẩn an toàn chức năng cho hệ thống điện/điện tử (E/E) trên ô tô. Ở bước **HARA (Hazard Analysis & Risk Assessment)**, mỗi mối nguy được đánh giá theo 3 trục:
+- **Severity (\`S0–S3\`)**: Mức độ chấn thương nếu xảy ra tai nạn (\`S3\` = nguy hiểm tính mạng).
+- **Exposure (\`E0–E4\`)**: Tần suất xuất hiện tình huống lái xe đó (\`E4\` = rất thường xuyên).
+- **Controllability (\`C0–C3\`)**: Khả năng tài xế tự kiểm soát/tránh được tai nạn (\`C3\` = gần như không thể kiểm soát).
+
+Kết hợp \`(S, E, C)\` quyết định mức **QM** (chỉ cần quản lý chất lượng chuẩn) hoặc **ASIL A → B → C → D** (**ASIL-D** khắt khe nhất: phanh ABS/AEB, lái điện EPS, túi khí — yêu cầu 100% **MC/DC Coverage**, CPU Lockstep, kiểm thử độc lập).
+
+---
+
+## 2. 🔒 Freedom From Interference (FFI) Trên Mixed-Criticality SoC
+
+Khi chạy **Embedded Linux/Android IVI (QM)** chung 1 con chip SoC với **Digital Cluster / Rear Camera (ASIL-B)**, bạn bắt buộc phải chứng minh **FFI (Không gây nhiễu lẫn nhau)** trên **3 trục bắt buộc**:
+
+| Trục FFI | Nguy cơ từ phần mềm QM (Linux) | Cơ chế bảo vệ phần cứng & phần mềm |
+| :--- | :--- | :--- |
+| **1. Spatial (Memory)** | Linux crash, ghi đè RAM hoặc kích hoạt DMA phá vùng nhớ Cluster | **Type-1 Hypervisor (QNX)** + **MMU Stage-2** + **SMMU/IOMMU** cô lập tuyệt đối RAM & DMA |
+| **2. Temporal (Timing)** | Linux lặp vô hạn 100% CPU hoặc bão IRQ làm đứng hình đồng hồ tốc độ | **CPU Core Pinning / Static Time Partitioning** + **External Hardware Watchdog** |
+| **3. Communication** | Gói tin CAN/SOME-IP bị mất, lặp, trễ, giả mạo hoặc hỏng bit | **AUTOSAR E2E Protection**: **CRC** (kèm DataID) + **Alive Counter** + **Timeout Check** |
+
+> [!IMPORTANT]
+> **Phân biệt ISO 26262 (Safety) vs ISO/SAE 21434 (Cybersecurity):**
+> - **ISO 26262 (Safety)**: Bảo vệ hệ thống trước **lỗi vô tình** (hỏng phần cứng, bug phần mềm, nhiễu điện) → dùng E2E CRC, Watchdog, Lockstep, Safe State.
+> - **ISO/SAE 21434 (Cybersecurity)**: Bảo vệ hệ thống trước **tấn công có chủ ý** (hacker giả mạo gói CAN, sửa firmware) → dùng Secure Boot (HSM/OTP), \`dm-verity\`, và **SecOC** (AES-CMAC + Freshness Value).
+`,
     code: `// AUTOSAR E2E (End-to-End) Protection cho bản tin an toàn (CAN / SOME-IP)
 // Chống: Repetition, Loss, Delay, Masquerade, Corruption!
 struct SafetyCanPayload {
